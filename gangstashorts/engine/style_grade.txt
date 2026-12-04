@@ -1,0 +1,1 @@
+eq=brightness=0.025:contrast=1.10:saturation=1.08:gamma=1.04,curves=all='0/0.02 0.25/0.27 0.75/0.79 0.92/0.9 1/0.95',vibrance=intensity=0.18:rbal=1.05:gbal=1:bbal=1.03,colortemperature=temperature=5500:mix=0.25,colorbalance=rh=0.02:bh=-0.02:rm=0.015,unsharp=5:5:0.55:3:3:0.2,noise=c0s=4:c0f=t+u
