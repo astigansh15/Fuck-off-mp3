@@ -201,6 +201,9 @@ def set_look(tn):
     cows.LOOK['v'] = plan.get('outfits', {}).get(name) if name else None
 
 
+cows.LIPSYNC['others_quiet'] = bool(plan.get('speakers'))
+
+
 def set_speaker(tn):
     sp = plan.get('speakers')
     if not sp:
@@ -529,6 +532,13 @@ if __name__ == '__main__':
     import glob, shutil
     beat = glob.glob(f"{R}/{plan['src']}/music/*.wav")[0]
     subprocess.run(['python3', f'{R}/engine/mix_audio.py', f"{OUTD}/short", beat, f'{TOTAL:.3f}'], check=True, stdout=subprocess.DEVNULL)
+    if hasattr(RD.SC, 'sfx_cues') and os.environ.get('SKIT_SPEC'):     # skit sound effects (weather, set, rides, props)
+        cues = RD.SC.sfx_cues()
+        json.dump(cues, open(f"{OUTD}/short/sfx_cues.json", 'w'))
+        nm = f"{OUTD}/short/narration_music.wav"
+        subprocess.run(['python3', f'{R}/engine/sfx.py', f"{OUTD}/short", nm, 'sfx_cues.json', '_with_sfx.wav'], check=True, stdout=subprocess.DEVNULL)
+        shutil.move(f"{OUTD}/short/_with_sfx.wav", nm)
+        print('SFX', len(cues), 'cues')
     th = glob.glob(f"{R}/{plan['src']}/{plan['prefix']}_thumbnail_vertical_1080x1920.jpg")
     if th: shutil.copy(th[0], f"{OUTD}/short/")
     subprocess.run(['bash', f'{R}/build_final.sh', f"{plan['out']}/short", plan['prefix'], f'{TOTAL:.3f}'], check=True, cwd=R,

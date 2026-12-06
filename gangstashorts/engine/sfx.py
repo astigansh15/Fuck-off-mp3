@@ -2,7 +2,9 @@
 
 usage: python3 sfx.py <project_dir> <in.wav> <cues.json> <out.wav>
 cues.json: [[time_s, "type", gain_db], ...]   gain_db optional (default per type)
-Types: rewind, whoosh, siren, crowd, cheer, flash, scratch, gavel, phone, boom, bang, typewriter, cash,
+Types (see make()): thunder, rain, moto, moto_rev, car, car_pass, screech, horn, car_door, gun_cock, glass, pop,
+       footsteps, knock, keyboard, shutter, radio, heli, boat, skate, bike_bell, murmur, gasp, drumroll, stamp, vinyl, chime,
+       rewind, whoosh, siren, crowd, cheer, flash, scratch, gavel, phone, boom, bang, typewriter, cash,
        heartbeat, impact, riser, ding, paper, door, plane, crickets, tape_stop, beep
 The mix is re-normalized to -14 LUFS / -1.5 dBTP (two-pass loudnorm).
 """
@@ -181,12 +183,133 @@ def make(kind):
         return norm(hiss + thump)
     if kind == 'beep':
         d = 0.5; return norm(tone(d, 1000) * env(int(d * SR), 0.005, 0.01))
+    # ---------------- skit kit additions (all synthesized) ----------------
+    if kind == 'thunder':
+        d = 3.2; n = int(d * SR); t = np.arange(n) / SR
+        crack = rng.standard_normal(n) * np.exp(-t * 18) * 0.7
+        roll = lp(noise(d), 0.02) * 8 * (0.6 + 0.4 * np.sin(2 * np.pi * 1.3 * t + 1)) * np.exp(-t * 1.1)
+        return norm((crack + roll) * env(n, 0.005, 0.8))
+    if kind == 'rain':                       # 6 s ambience bed (loop by cueing it again)
+        d = 6.0; n = int(d * SR)
+        hiss = lp(noise(d), 0.35) * 0.6 + lp(noise(d), 0.8) * 0.25
+        drops = np.zeros(n)
+        for k in range(260):
+            i = int(rng.uniform(0, d - 0.01) * SR); m = int(0.006 * SR)
+            drops[i:i + m] += rng.standard_normal(m) * np.exp(-np.arange(m) / SR * 600) * rng.uniform(0.3, 1)
+        return norm((hiss + drops) * env(n, 0.6, 0.6))
+    if kind in ('moto', 'moto_rev'):
+        d = 2.6 if kind == 'moto' else 1.6; n = int(d * SR); t = np.arange(n) / SR
+        rpm = (38 + 22 * np.clip(np.sin(np.pi * t / d * (2 if kind == 'moto_rev' else 1)), 0, 1)) 
+        ph = 2 * np.pi * np.cumsum(rpm) / SR
+        x = np.sign(np.sin(ph)) * 0.5 + 0.35 * np.sin(2 * ph) + 0.25 * lp(noise(d), 0.15) * 3
+        return norm(lp(x, 0.25) * env(n, 0.05, 0.5))
+    if kind in ('car', 'car_pass'):
+        d = 3.0; n = int(d * SR); t = np.arange(n) / SR
+        f = 32 + 6 * np.sin(2 * np.pi * 0.4 * t)
+        x = lp(np.sign(np.sin(2 * np.pi * np.cumsum(f) / SR)) + 0.4 * lp(noise(d), 0.1) * 4, 0.12)
+        e = np.sin(np.linspace(0, np.pi, n)) ** 2 if kind == 'car_pass' else env(n, 0.3, 0.6)
+        return norm(x * e)
+    if kind == 'screech':
+        d = 1.0; n = int(d * SR); t = np.arange(n) / SR
+        f = 1900 + 250 * np.sin(2 * np.pi * 9 * t)
+        x = np.sin(2 * np.pi * np.cumsum(f) / SR) * (0.6 + 0.4 * lp(np.abs(noise(d)), 0.01) * 4) + 0.3 * lp(noise(d), 0.5)
+        return norm(x * env(n, 0.03, 0.35))
+    if kind == 'horn':
+        d = 0.7; n = int(d * SR)
+        return norm((tone(d, 420, 'saw') + tone(d, 530, 'saw')) * env(n, 0.01, 0.05) * 0.5)
+    if kind == 'car_door':
+        d = 0.5; n = int(d * SR); t = np.arange(n) / SR
+        return norm(np.sin(2 * np.pi * 70 * t) * np.exp(-t * 14) + rng.standard_normal(n) * np.exp(-t * 60) * 0.5)
+    if kind == 'gun_cock':                   # slide rack: two metallic clicks (no shot)
+        x = np.zeros(int(0.45 * SR))
+        for st, f in ((0.0, 3200), (0.18, 2400)):
+            m = int(0.05 * SR); tt = np.arange(m) / SR
+            i = int(st * SR)
+            x[i:i + m] += (rng.standard_normal(m) * 0.6 + np.sin(2 * np.pi * f * tt)) * np.exp(-tt * 90)
+        return norm(x)
+    if kind == 'glass':
+        d = 1.2; t = np.arange(int(d * SR)) / SR
+        return norm(sum(np.sin(2 * np.pi * f * t) * np.exp(-t * k) for f, k in ((2350, 5), (3510, 7), (4720, 9))))
+    if kind == 'pop':                        # champagne cork
+        d = 0.6; n = int(d * SR); t = np.arange(n) / SR
+        return norm(rng.standard_normal(n) * np.exp(-t * 70) + lp(noise(d), 0.4) * np.exp(-t * 6) * 0.8)
+    if kind == 'footsteps':
+        x = np.zeros(int(2.0 * SR))
+        for k in range(5):
+            m = int(0.08 * SR); tt = np.arange(m) / SR; i = int(k * 0.38 * SR)
+            x[i:i + m] += (np.sin(2 * np.pi * 110 * tt) + 0.5 * rng.standard_normal(m)) * np.exp(-tt * 45)
+        return norm(x)
+    if kind == 'knock':
+        x = np.zeros(int(0.9 * SR))
+        for st in (0.0, 0.2, 0.4):
+            m = int(0.1 * SR); tt = np.arange(m) / SR; i = int(st * SR)
+            x[i:i + m] += (np.sin(2 * np.pi * 150 * tt) + 0.5 * lp(rng.standard_normal(m), 0.5)) * np.exp(-tt * 35)
+        return norm(x)
+    if kind == 'keyboard':
+        x = np.zeros(int(1.5 * SR))
+        for k in range(16):
+            m = int(0.02 * SR); i = int((k * 0.085 + rng.uniform(0, 0.02)) * SR)
+            x[i:i + m] += rng.standard_normal(m) * np.exp(-np.arange(m) / SR * 250)
+        return norm(x)
+    if kind == 'shutter':
+        x = np.zeros(int(0.3 * SR))
+        for st in (0.0, 0.08):
+            m = int(0.03 * SR); i = int(st * SR); x[i:i + m] += rng.standard_normal(m) * np.exp(-np.arange(m) / SR * 150)
+        return norm(x)
+    if kind == 'radio':                      # police radio chirp + static
+        d = 1.0; n = int(d * SR)
+        x = lp(noise(d), 0.7) * 0.4
+        m = int(0.12 * SR); x[:m] += tone(0.12, 1800, 'square') * 0.6
+        return norm(x * env(n, 0.01, 0.2))
+    if kind == 'heli':
+        d = 3.0; n = int(d * SR); t = np.arange(n) / SR
+        chop = 0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 11 * t))
+        return norm(lp(noise(d), 0.08) * 4 * chop * env(n, 0.4, 0.6))
+    if kind == 'boat':
+        d = 3.0; n = int(d * SR); t = np.arange(n) / SR
+        eng = lp(np.sign(np.sin(2 * np.pi * 48 * t)), 0.15)
+        splash = lp(noise(d), 0.3) * (0.5 + 0.5 * np.sin(2 * np.pi * 0.8 * t))
+        return norm((eng + splash) * env(n, 0.3, 0.6))
+    if kind == 'skate':
+        d = 2.0; n = int(d * SR); t = np.arange(n) / SR
+        x = lp(noise(d), 0.2) * 2 * (1 + 0.4 * np.sign(np.sin(2 * np.pi * 3.2 * t)))
+        return norm(x * env(n, 0.1, 0.4))
+    if kind == 'bike_bell':
+        d = 0.8; t = np.arange(int(d * SR)) / SR
+        b = (np.sin(2 * np.pi * 2900 * t) + 0.5 * np.sin(2 * np.pi * 4100 * t)) * np.exp(-t * 7)
+        x = b.copy(); k = int(0.16 * SR); x[k:] += b[:-k]
+        return norm(x)
+    if kind == 'murmur':                     # courtroom / crowd chatter bed
+        d = 3.0; n = int(d * SR); t = np.arange(n) / SR
+        x = sum(lp(noise(d), 0.12) * (0.5 + 0.5 * np.sin(2 * np.pi * rng.uniform(2, 5) * t + rng.uniform(0, 6))) for _ in range(5))
+        return norm(lp(x, 0.3) * env(n, 0.5, 0.8))
+    if kind == 'gasp':
+        d = 0.8; n = int(d * SR)
+        return norm(bp_sweep(d, 900, 2600, 0.1) * np.sin(np.linspace(0, np.pi, n)) ** 0.7)
+    if kind == 'drumroll':
+        d = 1.6; n = int(d * SR); t = np.arange(n) / SR
+        x = lp(noise(d), 0.5) * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 22 * t))) * np.linspace(0.4, 1, n)
+        return norm(x * env(n, 0.02, 0.05))
+    if kind == 'stamp':
+        d = 0.4; n = int(d * SR); t = np.arange(n) / SR
+        return norm(np.sin(2 * np.pi * 95 * t) * np.exp(-t * 25) + rng.standard_normal(n) * np.exp(-t * 80) * 0.4)
+    if kind == 'vinyl':                      # crackle bed for album / record moments
+        d = 2.5; n = int(d * SR); x = np.zeros(n)
+        for k in range(120):
+            i = int(rng.uniform(0, d - 0.003) * SR); m = int(0.002 * SR); x[i:i + m] += rng.standard_normal(m)
+        return norm(x + lp(noise(d), 0.05) * 0.4)
+    if kind == 'chime':
+        d = 1.4; t = np.arange(int(d * SR)) / SR
+        return norm(sum(np.sin(2 * np.pi * f * t) * np.exp(-t * 3) * (t > dt) for f, dt in ((1047, 0), (1319, 0.12), (1568, 0.24))))
     raise ValueError(kind)
 
 
 DEFAULT_DB = dict(rewind=-15, tape_stop=-17, whoosh=-20, riser=-20, siren=-21, crowd=-21, cheer=-20, flash=-17, scratch=-17,
                   gavel=-14, phone=-19, boom=-12, bang=-14, typewriter=-18, cash=-17, heartbeat=-15, impact=-14, ding=-19,
-                  paper=-20, door=-17, plane=-21, beep=-22, hydraulic=-20)
+                  paper=-20, door=-17, plane=-21, beep=-22, hydraulic=-20,
+                  thunder=-13, rain=-27, moto=-19, moto_rev=-18, car=-22, car_pass=-20, screech=-20, horn=-21, car_door=-18,
+                  gun_cock=-16, glass=-20, pop=-17, footsteps=-21, knock=-16, keyboard=-22, shutter=-19, radio=-21, heli=-21,
+                  boat=-22, skate=-22, bike_bell=-21, murmur=-27, gasp=-21, drumroll=-19, stamp=-16, vinyl=-25, chime=-20)
 
 
 def read(fn):

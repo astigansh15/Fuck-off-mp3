@@ -443,3 +443,54 @@ Old gangstashorts look + the new graphic rules, made with `engine/thumb_v4.py`
 - **Group hangout feel (user, Dec 4 2026):** group videos are shot as group scenes (3, 4, 5 or all 9 members in one frame, sometimes everybody together). The talking member smoothly steps forward and grows a little; the others turn to face whoever talks. Lines are PASSED like friends taking turns: at each handoff the last speaker and the next one do a New York friend gesture (fist bump / dap, a tap on the shoulder, or pointing "you are up"), stepping toward each other. Between scenes use a whip-pan transition (slide + speed streaks) instead of hard cuts. A member who "came in last" walks into the frame. Keep one backdrop per scene (no background cuts mid-scene).
 
 - 2026-12-04 — SUPER RULES v1 ("superpower my rules"): MASTER_RULES.md rewritten as one consolidated, de-duplicated, newest-rule-wins file: priority order (safety > newest instruction > retention > style > admin), keyword table, worlds (dog / human / Shaolin), groups + hangout handoffs, pre-publish checklist, engine cheat-sheet and a RETIRED list. NEXT_PROJECT_PROMPT.md = the same rules with a copy header. Originals backed up in rules_archive/*_pre_super_2026-12-04.md. From now on new rules are merged INTO the matching section, not appended at the bottom.
+
+- 2026-12-04: SKITS + VISION BUBBLES. 'Recreate this skit' means an original skit with the same mood, tone and turns (no word-for-word copy, no slurs, fictional names for crime news), using equal lines per member and Wu slang. Vision bubbles: a big thought bubble above the speaker shows the scene they describe, with a time chip. Violence in it stays non-graphic (no blood), per safety rule #1.
+- 2026-12-04: Keyword "skit <which skit>": make the named skit in the same format as the Wu-Tang Kung Fu Tape skit (template: wu-skit/ + engine/scenes_wuskit.py).
+- 2026-12-04: Vision bubbles are detailed (exactly what is said). Shootings may show a realistic blood spot on the shirt and a small pool (no wounds or gore). Faces strongly portray each line's mood (angry V-brows, furrow, frown), and listeners react with their own expressions.
+- 2026-12-04: Use ALL moods all the time: every line and every listener shows a fitting mood (happy, cheer, smirk, angry, sad, worried, shock, serious, pain), changing as the story turns. No default face through a scene.
+- 2026-12-04: In conversations the speaker turns 3/4 toward the person they are talking to (ADDR map) and listeners face the speaker. No talking to camera in dialogue scenes.
+- 2026-12-04: Skits end with NO mascot: a sepia freeze-frame of the last scene, an arrow banner "TO BE CONTINUED..." above the characters' heads and "on gangstashorts" in gold (~3.6 s). The banner never covers faces.
+- 2026-12-04: Doors and knocking: in every scene with a door, it is drawn at the people's scale with its bottom on their floor line. A character who knocks stands right at the door, and the fist (engine `knock` action) hits it in sync with each knock sound, with the door rattling and an impact puff.
+- 2026-12-04: VIRAL FORMULA for every video and skit: Hook (flash-forward cold open + rewind) -> Promise card -> Value -> Open Loop 1 ('?' tag) -> Value -> Open Loop 2 -> Value -> CTA (COMMENT + keyword pill for part 2). Indoor scenes are fully furnished, with clearly visible wall and floor lines.
+- 2026-12-04: Every skit is ALWAYS a 3-part series, each part 60-65 seconds. Parts 1-2 end on a cliffhanger into the next part; Part 3 ends with THE END.
+- 2026-12-04: Every real artist in a skit wears their real iconic look (engine/iconic.py library: Eazy-E jheri curl + Compton cap, Snoop braids + flannel, Pac front bandana, Biggie knit sweater + kangol, etc.), no brand/team logos.
+- 2026-12-04: Heights and builds follow each artist's real height/frame (still chibi); women drawn with a curvy hourglass figure (curvy=True), tasteful, fitted clothes, long styled hair. Cardi B + Missy Elliott added to iconic.py.
+
+- 2026-12-04: No need to ask permission to post. Send the preview and post/schedule right away on connected platforms (user can say "hold").
+- 2026-12-05: ICONIC LIBRARY = TOP 100 US rappers + groups (engine/iconic.py + engine/iconic_top100.py; groups split into members, e.g. RUN/DMC/JMJ, CHUCKD/FLAV, QUAVO/OFFSET/TAKEOFF). Every skit uses use_iconic(...) for any of them; real heights; camo texture added.
+
+- 2026-12-05: Skit staging: no speaker zoom/growth, no full overlaps (back row in the gaps), purposeful placement, perspective sizing near/far, transitions = fade through black only.
+- 2026-12-05: Genre triggers: "skit murder" (murder mystery), "skit drama", "skit action", "skit scifi", "skit romance", "skit comedy"/"akit comedy" -> original 3-part skit in that genre.
+- 2026-12-05: "skit true" = true-story skit from the artist's real life (documented facts, "allegedly" for disputed). Every post title/caption/calendar title names the skit type (MURDER MYSTERY SKIT, COMEDY SKIT, TRUE STORY SKIT, ...).
+- 2026-12-05: Library += all Bone Thugs-n-Harmony + all D12 + Royce da 5'9" + Xzibit + N.O.R.E. (Nate Dogg already in).
+- 2026-12-05: Wu-Tang members + Eminem are regular speaking characters in EVERY skit.
+- 2026-12-05: Every line spoken TO someone uses the listener's nickname (Slim, Snoop, Pac, Meth, Ghost, Rozay, Hov...). Table in iconic.py NICK.
+- 2026-12-05: Characters bigger (fill the gap under the subtitles, H_FRONT 425); name tags big + readable (TAG_SCALE 1.65).
+- 2026-12-05: Real object-to-human scale (ppm), background visible (H_FRONT 380), weather in every scene.
+- 2026-12-05: Action variety: rides/cars, held props incl. pistol, seated scenes, judge/court, 15 new sets, role outfits (skit_kit.py).
+- 2026-12-05: Designed album covers + formats; colour logos/text; neon signs; graffiti tags.
+- 2026-12-05: Sound effects in every skit (auto cues from weather/set/poses + manual G['sfx']).
+- 2026-12-05: ODB is a regular in every skit.
+- 2026-12-05: Correct hand placement for every action: grips, steering wheel, desk, held props (REACH IK).
+
+- 2026-12-05: Facebook Page reconnected (id 1487626287763379). Add Facebook to every post at the TikTok time, with a caption.
+- 2026-12-05: Lip sync in every skit: the speaker's mouth follows their voice; listeners' mouths stay closed; works with shock/cheer faces.
+- 2026-12-05: Tagalog/Anding TV accent map: South=Cebuano, North=Bulacan, East=Batangas, West=Bulacan, Mid(west)=plain Tagalog.
+- 2026-12-05: Anding TV Tagalog skits: story/drama first, mood-matched delivery; use only light Pinoy punchlines (current events, politics w/o naming real people, showbiz, sports, daily life) in calm moments BETWEEN tense beats, never during scary/hook moments. Tagalog slang only, no US slang.
+- 2026-12-05: Anding page brand text is exactly 'ANDINGTV' (no space): render with BRAND='ANDINGTV'; marquee letter-centering bug fixed in engine.py.
+- 2026-12-05: Keyword 'andingtv' = content for Anding TV FB Reels only (brand ANDINGTV, Tagalog), delivered as a ZIP package; never posted to gangstashorts accounts.
+- 2026-12-05: ANDINGTV: no mixed accents (one accent per character, own words/terms of address only); Batangas = Anding only; added Ilokano (PBBM), Ilonggo (Cardi); PBBM + VP Sara regulars, Manny Pacquiao; Anding cameo in every video, called 'Andrew'; wife = thick Cebuano.
+- 2026-12-05: ANDINGTV — wife SHI always addresses ANDING as "ANDENG" (never "Andrew"/"Dong"). Everyone else calls him "ANDREW".
+- 2026-12-05: ANDINGTV — no rappers; cast = top famous Filipinos (see anding/PINOY_TOP20.md); scenes at famous PH landmarks.
+- 2026-12-05: Gay characters (openly gay real people like Vice Ganda, or fictional) speak Filipino gay lingo/swardspeak; never assign orientation to a real person.
+- 2026-12-05: ANDINGTV deliveries: no ZIP, send each file directly.
+- 2026-12-05: ANDINGTV mysteries must each use a different plot (see anding/MYSTERY_PLOTS.md).
+- MIKEE/JEO LOOK (user, 2026-12-05): Mikee Quintos = iconic short PIXIE hair. Jeo Ong = his famous BANDANA tied on his head (BLACK paisley print, like the classic Snoop-style bandana). Applies to all ANDINGTV videos.
+- ANDINGTV PETS (user, 2026-12-05): 3 Shih Tzu dogs (light tricolor, NO black spots): DONG (blue bow), JURIES (pink bow), POMPOM (yellow bow); 3 cats: ACE (black), GINGER (orange tiger), ALFIE (white). They randomly wander into scenes with name tags and sometimes interact (dogs jump up at a character, cats rub legs, sit, sleep, zoomies). engine/pets.py + PET_LAYER hook in scenes_wuskit. Use in every ANDINGTV video.
+
+- ANDING CALLS SHI "BABE" (user, 2026-12-05): whenever ANDING talks to his wife SHI, he addresses her as "Babe" (she still calls him "ANDENG"). Use it naturally in his lines to her (e.g. "Di ba, Babe?", "Eh Babe, ...").
+- ANDINGTV BILINGUAL DOCUMENTARY FORMAT (user, 2026-12-05): ANDING explains in Tagalog (thick Batangas), SHI translates line-by-line into Davao Cebuano/Bisaya, alternating; documentary tone with light humor; ~1:50-1:59 single video; the 6 pets appear randomly; set at a real PH landmark (e.g. Bankerohan Public Market, Davao City).
+
+- NO POSTING (user, 2026-12-05): "in the next production dont post anything yet" / "stop posting for a while". This REPLACES the old "no need to ask permission to post". Do NOT post, schedule or publish anything to any channel (gangstashorts TikTok/YouTube/FB or ANDINGTV) until the user explicitly says to post again. Deliver finished files with SendUserFile only. Posts ALREADY scheduled in vidIQ before this rule stay as they are (user: "ignore the command of canceling posting") - do not cancel them.
+
+- CUTER + BIGGER HOSTS (user, 2026-12-05): "make the character more cute and a little bigger". Render ANDINGTV with HEAD=2.8 BLUSH=0.38 env vars and set H_FRONT = 430 in the spec (bigger heads, rosy cheeks, ~13% taller).

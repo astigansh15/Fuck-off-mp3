@@ -330,6 +330,8 @@ def cow_head(ctx, P, O, cx, cy, rx, ry, facing, t, expr, phase, gaze, talk):
         mo = MOUTH2['v'] * ry * 0.16          # channel mascot lip sync
     elif MOUTH['v'] is not None and getattr(P, 'featured', False):
         mo = MOUTH['v'] * ry * 0.16          # lip sync: mouth follows the real voice loudness
+    elif LIPSYNC['others_quiet'] and MOUTH['v'] is not None:
+        mo = 0.0
     elif talk or e == 'talk':
         mo = abs(math.sin(t * 13 + phase * 7)) * ry * 0.13
     mmy = my + ry * 0.18
@@ -484,11 +486,16 @@ def _person_all(ctx, P, O, x, y, h, *a, **kw):
 E.draw_person = _person_all
 
 
+LIPSYNC = {'others_quiet': False}   # skits: only the character who is speaking moves the mouth
+
+
 def _lip(P):
     if getattr(P, 'lipsync2', False) and MOUTH2['v'] is not None:
         return MOUTH2['v']
     if getattr(P, 'featured', False) and MOUTH['v'] is not None:
         return MOUTH['v']
+    if LIPSYNC['others_quiet'] and MOUTH['v'] is not None:
+        return 0.0                     # listening: mouth closed, no fake flapping
     return None
 
 

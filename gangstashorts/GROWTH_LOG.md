@@ -1,0 +1,27 @@
+# gangstashorts growth log
+(Updated after every post. YouTube = channel UCvh4BlNf4XD8e_Gu95cgWhw @gangstashorts15; TikTok = @gangstashorts; Facebook Page = gangstashorts.)
+
+## Monetization targets (checked 28 Nov 2026)
+- YouTube Partner Program (ads): 1,000 subscribers + 10,000,000 public Shorts views in 90 days (or 4,000 long-form watch hours in 12 months). YouTube has announced stricter terms from 1 Feb 2027.
+- TikTok Creator Rewards: 18+, 10,000 followers, 100,000 views in the last 30 days, AND each paid video must be at least 1 minute long (our videos are 55–60 s, so they don't qualify yet).
+- **Facebook Content Monetization** (from the Page's own criteria screen, 2026-11-28): 18+ ✅, eligible country ✅, 3+ reels in 90 days ✅, Page at least 30 days old ⬜, **10,000 followers** ⬜ (51 now), **150,000 unique views in 28 days** ⬜ (8,263 now). Meeting all 6 still doesn't guarantee access.
+
+## Snapshots
+| Date (UTC) | YouTube subs | YouTube views (28 d) | TikTok followers | TikTok likes | TikTok videos | Facebook | Notes |
+|---|---|---|---|---|---|---|---|
+| 2026-11-28 03:55 | 164 | 8 (2 engaged) | 390 | 1.9K | 110 | n/a (no analytics access) | Baseline before the first gangstashorts myth posts |
+| 2026-11-28 04:35 | 164 | 8 (2 engaged) | 390 | 1.9K | 110 | 0 new subs | On-demand "growth" check; first scheduled post goes live tonight |
+
+| 2026-11-28 (FB screenshot) | — | — | — | — | — | FB: 51 followers, 8,263 views/28d, 3 of 6 criteria | Facebook is the strongest platform for views right now |
+| 2026-11-29 00:20 | (no credits) | (no credits) | (no credits) | — | — | — | "Rapper's Delight" live on YouTube, TikTok, Facebook. Stats skipped: vidIQ at 2 credits until Dec 18 |
+| 2026-11-29 05:58 | (no key/credits) | (no key/credits) | 390 | 1.9K (1,882) | 111 | — | Free TikTok check: "Rapper's Delight" 161 views / 1 like in ~6 h; recent videos average ~230 views |
+| 2026-11-29 16:45 | (API key not active) | — | 390 | 1,884 | 111 | — | On-demand growth: last 8 TikToks avg ~243 views; 'Rapper's Delight' up to 283 views (from 161 at 05:58); Eminem school-battle story best engagement (15 likes) |
+| 2026-11-29 17:27 | (no credits) | (no credits) | 390 | 1,884 | 112 | — | Tupac & Biggie live on YT/FB/TikTok (2 TikTok views in first 27 min). Last 7 TikToks avg ~245 views. Comment replies skipped: allowed, but vidIQ has 2 credits (needs 5) |
+| 2026-11-30 00:22 | (no credits) | (no credits) | 390 | 1,890 | 113 | — | '99 Problems' live on YT/FB/TikTok (11 TikTok views in 21 min). Tupac & Biggie 127 views/6 likes in 7 h. Comments skipped (vidIQ 2 credits) |
+| 2026-11-30 03:53 | (no credits) | (no credits) | 390 | 1,900 | 113 | — | 'growth': Tupac & Biggie 428 views/16 likes (best recent); 99 Problems 32 views in 4 h |
+| 2026-12-03 00:24 | (no credits) | (no credits) | 390 | 1,919 | 119 | — | Wu-Tang kung fu live on YT/FB/TikTok (2 TikTok views, 0 likes in 24 min). TikTok likes 1,900→1,919 since Nov 30. Comments skipped (vidIQ 2 credits, needs 5) |
+| 2026-12-03 17:21 | (no credits) | (no credits) | — | — | — | — | Eminem & Samoan brothers check: TikTok/FB did NOT go out at 17:00Z (moved to Dec 8 12:00Z, still unpublished drafts). YouTube copy exists (QPXcRovGK4w). Stats/comments skipped (vidIQ 2 credits, needs 5) |
+| 2026-12-04 00:22 | (no credits) | (no credits) | — | — | — | — | 50 Cent beefs (human) live on TikTok (7715232175183990017) + YouTube (vVTtXlT6RGg). Facebook FAILED: Page disconnected, needs reconnect then retry publication 60600c54. Stats/comments skipped (vidIQ 2 credits) |
+| 2026-12-04 17:21 | (no credits) | (no credits) | — | — | — | — | Drake vs Kendrick live on TikTok (7715417848469802261, went out 12:00Z) + YouTube (Dls6YBcVLVo). Facebook FAILED: Page disconnected (publication 165e61d2). Stats/comments skipped (vidIQ 2 credits, needs 5) |
+| 2026-12-05 00:22 | (no credits) | (no credits) | — | — | — | — | Empire State of Mind vs California Gurls: TikTok went out early at 2026-12-04 17:00Z (7715495832430169352; 00:00Z copy cancelled) + YouTube (LQIZO7RqT7U). Facebook FAILED: Page disconnected (publication 8c603ee7). Stats/comments skipped (vidIQ 2 credits, needs 5; resets Dec 18) |
+| 2026-12-05 17:22 | (no credits) | (no credits) | — | — | — | — | Wu-Tang slang: TikTok went out early at 00:00Z (7715603307955277077; 17:00Z copy cancelled) + YouTube (HBSAHcqCtHk). Facebook 00:00Z failed (reconnect); retry b926efcf scheduled Dec 6 06:00Z. Stats/comments skipped (vidIQ 2 credits, needs 5; resets Dec 18) |

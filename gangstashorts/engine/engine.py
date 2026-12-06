@@ -1,3 +1,5 @@
+import os
+import random
 """gangstashorts animation engine: flat-color HD vector drawing with cairo."""
 import cairo, math, random, json
 
@@ -162,6 +164,10 @@ TEXT_HITS = []       # (text, face_box) overlaps found this frame
 AUDIT = {'on': False}
 # cross-platform safe box for text & faces (TikTok, Facebook Reels, YouTube Shorts) on a 1080x1920 frame
 SAFE_BOX = (158, 250, 922, 1510)
+TAG_SCALE = 1.0
+REACH = {}       # side(-1/1) -> device-space point the hand grips (set by skit_kit rides/seats, cleared after)
+PROP_DRAW = {}   # name -> fn(ctx, hand_x, hand_y, u, t, side, P); filled by skit_kit.py
+GUN_COLOR = {'c': '#2b2d33', 'grip': '#5c3a21'}   # set c='#d4af37' for a gold piece      # name-tag size on shirts (skits set it bigger so it reads on a phone)
 SAFE_HITS = []
 
 
@@ -245,6 +251,9 @@ POSES = {}
 
 
 ARTIST = {'k': 1.0, 'g': 0.0}   # k: 0 = arms folded (pause) .. 1 = talking; g: voice loudness 0..1
+
+
+KNOCK = {'p': 1.0}
 
 
 def pose_for(action, t, phase, facing_dir):
@@ -379,6 +388,16 @@ def pose_for(action, t, phase, facing_dir):
         legs = (-0.07, -0.05, 0.07, 0.05)
         bob = 1.0 * abs(s(w))
         ex['sign'] = True
+    elif action == 'knock':
+        # knocking on a door: upper arm forward at chest height, forearm swings back then hits (KNOCK['p']: 1 = fist on the door)
+        k = KNOCK.get('p', 1.0)
+        bend = 1.05 * (1 - k)
+        if fd > 0:
+            arms = (-0.12, -0.06, 1.72, 1.72 + bend)
+        else:
+            arms = (-1.72, -1.72 - bend, 0.12, 0.06)
+        legs = (-0.1, -0.06, 0.1, 0.06)
+        bob = -0.6 * k
     elif action == 'fistbump':
         # NY dap: forearm straight out toward the friend, fist closed (hand gesture -> fist)
         e_ = 0.06 * s(w * 1.5)
@@ -478,6 +497,55 @@ def pose_for(action, t, phase, facing_dir):
         legs = (-0.12, -0.08, 0.12, 0.08)
         bob = (0.6 + 0.9 * k) * s(w * 1.0)
         ex['sway'] = 0.025 * s(w * 0.45)
+    elif action in ('gun', 'gun_aim'):
+        # holding a pistol: 'gun' = held up beside the shoulder (pose), 'gun_aim' = arm straight out to the side
+        p = 0.03 * s(w * 0.8)
+        up, fo = ((1.25, 2.35) if action == 'gun' else (1.55, 1.58))
+        arms = (-0.12, -0.06, up + p, fo + p) if fd > 0 else (-up - p, -fo - p, 0.12, 0.06)
+        legs = (-0.1, -0.06, 0.1, 0.06)
+        bob = 0.4 * s(w * 0.4)
+        ex['gun'] = 1 if fd > 0 else -1
+    elif action in ('hold', 'hold_up', 'hold_low', 'hold_out'):
+        # holding a prop in the free hand: chest level / raised high / hanging at the side / offered forward
+        p = 0.04 * s(w * 0.7)
+        up, fo = {'hold': (0.3, 2.25), 'hold_up': (2.55, 2.95), 'hold_low': (0.12, 0.06), 'hold_out': (1.2, 1.75)}[action]
+        arms = (-0.12, -0.06, up + p, fo + p) if fd > 0 else (-up - p, -fo - p, 0.12, 0.06)
+        legs = (-0.08, -0.05, 0.08, 0.05)
+        bob = 0.4 * s(w * 0.4)
+        ex['hold'] = 1 if fd > 0 else -1
+    elif action == 'steer':
+        # both hands forward on a steering wheel / handlebars
+        p = 0.04 * s(w * 0.5)
+        arms = (-0.35, 1.35 + p, 0.35, -1.35 - p)
+        legs = (-0.06, -0.04, 0.06, 0.04)
+        ex['steer'] = True
+    elif action == 'think':
+        # thinking: one hand on the chin, other arm folded across the belly under that elbow (eyes look up, see draw_person)
+        p = 0.03 * s(w * 0.8)
+        if fd >= 0:     # (slots: L = screen-left arm, R = screen-right; the chin hand is redrawn over the head)
+            arms = (0.3, 1.5 + p, -0.3, -2.5 - p)
+        else:
+            arms = (0.3, 2.5 + p, -0.3, -1.5 - p)
+        tap = max(0.0, s(t * 9.0 + phase * 3))           # impatient foot tap: front foot lifts its toes on the beat
+        legs = (-0.07, -0.05, 0.07 + 0.05 * tap, 0.05 + 0.32 * tap)
+        bob = 0.4 * s(w * 0.5)
+        ex['think'] = True
+    elif action == 'big_v':
+        # "BIG!" both arms thrown wide and up in a V, clear of the big chibi head
+        p = 0.1 * s(w * 2.2)
+        arms = (-2.0 - p, -2.45 - p, 2.0 + p, 2.45 + p)
+        hop = abs(s(w * 2.2))
+        legs = (-0.16 - 0.06 * hop, -0.1 + 0.18 * hop, 0.16 + 0.06 * hop, 0.1 - 0.18 * hop)     # knees kick on the hop
+        bob = 2.5 + 5.0 * hop
+    elif action == 'present':
+        # showing to the audience: open palm raised out toward the bubble / board above, other arm relaxed
+        p = 0.06 * s(w * 1.6)
+        if fd >= 0:     # outer arm (screen side the character faces) opens up and out, palm to the viewers
+            arms = (-0.12, -0.06, 1.8 + p, 2.45 + p)
+        else:
+            arms = (-1.8 - p, -2.45 - p, 0.12, 0.06)
+        legs = (-0.04, -0.02, 0.16, 0.22) if fd >= 0 else (-0.16, -0.22, 0.04, 0.02)   # weight on one leg, other knee relaxed
+        bob = 0.8 * abs(s(w * 1.6))
     elif action == 'shrug':
         arms = (-0.5, 0.5, 0.5, -0.5)
         legs = (-0.07, -0.05, 0.07, 0.05)
@@ -530,11 +598,25 @@ def _limb_texture(ctx, pts, ws, c, ow, tex):
         if len(pts) >= 3:
             kx, ky = pts[len(pts) // 2]
             fill_ellipse(ctx, kx, ky, ws[len(ws) // 2] * 0.35, ws[len(ws) // 2] * 0.7, shade(c, 1.35), 0.35)
+    elif tex in ('flannel', 'plaid'):
+        k = x0
+        while k < x1:
+            rect(ctx, k, y0, sp * 1.2, y1 - y0, shade(c, 0.55), 0.45)
+            k += sp * 4
+        k = y0
+        while k < y1:
+            rect(ctx, x0, k, x1 - x0, sp * 1.2, shade(c, 0.55), 0.45)
+            k += sp * 4
     elif tex == 'wool':
         k = x0
         while k < x1:
             line(ctx, k, y0, k, y1, max(0.4, ow * 0.25), shade(c, 1.25), 0.25)
             k += sp * 1.6
+    elif tex == 'camo':
+        _r = random.Random(int(x0 * 7 + y0 * 13) & 0xffff)
+        for _ in range(int(max(6, (x1 - x0) * (y1 - y0) / (sp * sp * 6)))):
+            _cc = ('#3f4a2a', '#7a6a45', '#1f2416', '#5b6b3a')[_r.randrange(4)]
+            fill_ellipse(ctx, _r.uniform(x0, x1), _r.uniform(y0, y1), sp * _r.uniform(1.2, 2.4), sp * _r.uniform(0.8, 1.6), _cc, 0.9)
     elif tex in ('leather', 'satin', 'track'):
         a, b = pts[0], pts[-1]
         dx, dy = b[0] - a[0], b[1] - a[1]
@@ -589,6 +671,8 @@ def along(p0, p1, f):
 def draw_hand(ctx, wx, wy, ang, lw, skin, ow, open_=False, side=1, gesture='relaxed'):
     """Natural hand at wrist (wx,wy) along angle ang (0=down). side: -1 left arm, 1 right arm (screen).
     gesture: relaxed (fingers together, softly curled), open (spread, for cheering), point (index out), fist."""
+    # cute chibi hands (user rule 2026-12-06): bigger, rounder hands in the big-head style; HAND env overrides
+    lw = lw * STYLE.get('hand', float(os.environ.get('HAND', 1.4)) if STYLE.get('head', 1.0) > 1.5 else 1.0)
     dx, dy = math.sin(ang), math.cos(ang)
     px, py = -dy, dx
     # thumb goes on the inner side of the hand (toward the body midline when the arm hangs)
@@ -652,6 +736,8 @@ def draw_hand(ctx, wx, wy, ang, lw, skin, ow, open_=False, side=1, gesture='rela
 
 def draw_shoe(ctx, fx, fy, u, fd, side, color, sole, ow, back=False, heels=False, detail=False):
     """Sneaker at ankle point (fx, fy) resting on ground fy+~1u. fd: facing -1/0/1."""
+    if FOOT.get('kind') not in (None, 'sneakers', 'heels') and draw_footwear(ctx, fx, fy, u, fd, side, color, sole, ow, back):
+        return
     if heels:
         ctx.save()
         ctx.translate(fx, fy)
@@ -754,8 +840,16 @@ class Person:
     def __init__(self, skin, hair='short', hair_color='#141010', facial=None,
                  eye='#3b2314', build=1.0, female=False, lashes=False,
                  earrings=None, glasses=False, brow=1.0, lips=None, beard_color=None,
-                 age=0, heritage=None):
+                 age=0, heritage=None, curvy=False, height=1.0, muscle=None, belly=None, bust=None, hips=None):
         self.skin = skin
+        self.height = height   # relative stature from the artist's real height (chibi range ~0.9-1.1)
+        self.curvy = curvy   # hourglass: fuller hips/thighs/bust, small waist
+        # body shape (user rule 2026-12-06), each 0..1, always clothed and modest: muscle (wide shoulders, pecs, biceps),
+        # belly (round tummy), bust (fuller chest for women), hips (fuller hips/behind for women). Not given -> from build.
+        self.muscle = muscle if muscle is not None else 0.0
+        self.belly = belly if belly is not None else max(0.0, min(1.0, (build - 1.15) / 0.35))
+        self.bust = bust if bust is not None else ((0.55 if curvy else 0.25) + max(0.0, build - 1.0) * 0.8 if female else 0.0)
+        self.hips = hips if hips is not None else ((0.6 if curvy else 0.3) + max(0.0, build - 1.0) * 0.8 if female else 0.0)
         # heritage-based facial structure (subtle, never caricature): nose width, lip fullness, eye opening,
         # nose bridge length. Set from the person's publicly documented background, not guessed from looks.
         hp = HERITAGE.get(heritage, HERITAGE[None])
@@ -785,6 +879,450 @@ def outfit(shirt='#ffffff', pants='#1f2a44', shoes='#e63946', jacket=None, hat=N
                 stripe=stripe, tie=tie, trunks=trunks, gloves=gloves, shirtless=shirtless,
                 collar=collar, jersey=jersey, sock=sock)
 
+
+
+
+# ---------------- wardrobe: every kind of clothing + footwear, chosen by weather / setting (user rule 2026-12-06)
+# New outfit keys (all optional, in an outfit dict): shorts=<colour> (knee shorts, bare shins), skirt=<colour>,
+# swim=<colour> (women: two-piece = swim top + swim shorts; men: swim trunks, shirtless), coat=<colour> (long coat to
+# the knees), hoodie=<colour>, puffer=<colour> (quilted jacket), raincoat=<colour> (long coat + hood up), scarf=<colour>,
+# footwear='sneakers'|'leather'|'flipflops'|'sandals'|'boots_rubber'|'boots_leather'|'heels' (colour = shoes).
+FOOT = {'kind': None, 'skin': '#c68642'}
+_WARD_KEYS = ('shorts', 'skirt', 'sundress', 'tank', 'swim', 'coat', 'hoodie', 'puffer', 'raincoat', 'scarf', 'footwear')
+
+
+def norm_outfit(O):
+    """Map the new garment keys onto the engine's base outfit fields (returns a new dict)."""
+    if not isinstance(O, dict) or not any(O.get(k) for k in _WARD_KEYS):
+        return O
+    O = dict(O)
+    if O.get('skirt'):
+        O['dress'] = O['skirt']
+    if O.get('sundress'):
+        O['dress'] = O['shirt'] = O['sundress']; O['sleeves'] = 'tank'; O['jacket'] = None
+    if O.get('tank'):
+        O['shirt'] = O['tank']; O['sleeves'] = 'tank'; O['jacket'] = None
+    if O.get('swim'):
+        O['shirtless'] = True; O['trunks'] = O['swim']; O['jacket'] = None; O['tie'] = None
+    if O.get('hoodie'):
+        O['shirt'] = O['hoodie']; O['sleeves'] = 'long'
+        O['tex'] = dict(O.get('tex', {}), shirt='hoodie')
+    if O.get('puffer'):
+        O['jacket'] = O['puffer']; O['sleeves'] = 'long'
+    if O.get('raincoat'):
+        O['coat'] = O['raincoat']; O['hood_up'] = True; O['sleeves'] = 'long'
+    if O.get('coat'):
+        O['jacket'] = O['coat']; O['sleeves'] = 'long'
+    if O.get('footwear') == 'heels':
+        O['heels'] = True
+    return O
+
+
+def _hsh(s_):
+    return sum(ord(c) * (i + 1) for i, c in enumerate(str(s_)))
+
+
+def dress_for(O, mode, female=False, name=''):
+    """Outfit for the weather / place. mode: beach | hot | rain | cold | formal. Uniforms (O['uniform']) never change.
+    Adults only for swimwear; always modest, never sexualised."""
+    if not isinstance(O, dict) or not mode or O.get('uniform'):
+        return O
+    O = dict(O); h = _hsh(name)
+    pal = ['#e63946', '#2a9d8f', '#f4a261', '#457b9d', '#ffb703', '#8338ec', '#06d6a0', '#ff006e']
+    c1, c2 = pal[h % len(pal)], pal[(h // 3 + 2) % len(pal)]
+    if mode == 'beach':
+        O.update(jacket=None, tie=None, hat=O.get('hat'), footwear='flipflops', shoes=c2, sock=None, chain=O.get('chain'))
+        if female:
+            if h % 2:
+                O.update(swim=c1)                                   # two-piece: swim top + swim shorts
+            else:
+                O.update(dress=c1, shirt=c1, sleeves='tank')        # sundress
+        else:
+            if h % 2:
+                O.update(swim=c1)                                   # swim trunks, shirtless
+            else:
+                O.update(shirt=c2, sleeves='tank', shorts=c1)       # tank top + board shorts
+    elif mode == 'hot':
+        O.update(jacket=None, sleeves=('tank' if h % 3 == 0 else 'short'), footwear=('sandals' if h % 2 else 'sneakers'))
+        if female and h % 2 == 0:
+            O.update(skirt=c1)
+        else:
+            O.update(shorts=O.get('pants') if O.get('pants') not in (None, '#111111') else c1)
+    elif mode == 'rain':
+        O.update(raincoat=('#ffd60a' if h % 2 else '#1d3557'), footwear='boots_rubber', shoes=('#ffd60a' if h % 2 == 0 else '#2b2d42'))
+    elif mode == 'cold':
+        O.update(coat=['#6f4518', '#2b2d42', '#9b2226', '#344e41'][h % 4], scarf=c1, footwear='boots_leather', shoes='#5e3b24')
+        if not O.get('hat'):
+            O['hat'] = ('beanie', c2)
+        if h % 3 == 0:
+            O.pop('coat'); O['puffer'] = c2
+    elif mode == 'formal':
+        O.update(footwear='leather', shoes='#2b2118', jacket=O.get('jacket') or '#1d1d2b', sleeves='long')
+        if not female:
+            O['tie'] = O.get('tie') or c1
+    return O
+
+
+def draw_footwear(ctx, fx, fy, u, fd, side, color, sole, ow, back=False):
+    """Non-sneaker footwear at the ankle point. Returns True when drawn."""
+    kind = FOOT.get('kind')
+    if kind in (None, 'sneakers', 'heels'):
+        return False
+    # real material colours unless the outfit names one (O['foot_c']): rubber wellies, brown leather
+    color = FOOT.get('color') or {'boots_rubber': FOOT.get('rubber') or '#2d6a4f', 'boots_leather': '#6f4518',
+                                   'leather': '#3b2314'}.get(kind, color)
+    sk = FOOT.get('skin', '#c68642')
+    ctx.save(); ctx.translate(fx, fy + 0.6 * u)
+    side_view = fd != 0 and not back
+    if side_view:
+        ctx.scale(fd, 1)
+    L = 11 * u
+    if kind in ('flipflops', 'sandals'):
+        if side_view:
+            fill_rrect(ctx, -0.34 * L - ow, 0.2 * u - ow, L * 1.0 + 2 * ow, 1.1 * u + 2 * ow, 0.5 * u, OUTLINE)
+            fill_rrect(ctx, -0.34 * L, 0.2 * u, L * 1.0, 1.1 * u, 0.5 * u, color)                      # sole
+            ctx.move_to(-0.3 * L, 0.3 * u); ctx.curve_to(-0.32 * L, -3.2 * u, 0.1 * L, -3.6 * u, 0.62 * L, 0.2 * u)
+            ctx.close_path(); col(ctx, OUTLINE); ctx.set_line_width(ow * 1.2); ctx.stroke_preserve(); col(ctx, sk); ctx.fill()   # bare foot
+            for k in range(3):
+                fill_ellipse(ctx, 0.5 * L - k * 0.07 * L, -0.4 * u, 0.55 * u, 0.5 * u, shade(sk, 0.92))
+            if kind == 'flipflops':
+                line(ctx, 0.36 * L, 0.2 * u, 0.1 * L, -2.6 * u, 0.9 * u, shade(color, 0.7))         # thong strap
+                line(ctx, 0.1 * L, -2.6 * u, -0.12 * L, 0.2 * u, 0.9 * u, shade(color, 0.7))
+            else:
+                for xx in (0.28 * L, 0.02 * L):
+                    line(ctx, xx - 0.06 * L, 0.2 * u, xx + 0.04 * L, -2.6 * u, 1.3 * u, shade(color, 0.6))
+                line(ctx, -0.24 * L, -2.2 * u, -0.1 * L, -3.2 * u, 1.1 * u, shade(color, 0.6))     # ankle strap
+        else:
+            sx = side * 0.6 * u; wdt = 6.0 * u
+            fill_rrect(ctx, sx - wdt / 2 - ow, 0.2 * u - ow, wdt + 2 * ow, 1.2 * u + 2 * ow, 0.6 * u, OUTLINE)
+            fill_rrect(ctx, sx - wdt / 2, 0.2 * u, wdt, 1.2 * u, 0.6 * u, color)
+            fill_rrect(ctx, sx - wdt * 0.42, -3.8 * u, wdt * 0.84, 4.2 * u, 2.0 * u, sk)              # bare foot from the front
+            for k in range(4):
+                fill_ellipse(ctx, sx - wdt * 0.3 + k * wdt * 0.2, -0.2 * u, 0.6 * u, 0.55 * u, shade(sk, 0.9))
+            if kind == 'flipflops':
+                line(ctx, sx - wdt * 0.38, -1.0 * u, sx, -3.0 * u, 0.9 * u, shade(color, 0.7))
+                line(ctx, sx + wdt * 0.38, -1.0 * u, sx, -3.0 * u, 0.9 * u, shade(color, 0.7))
+            else:
+                for yy in (-1.4 * u, -3.0 * u):
+                    line(ctx, sx - wdt * 0.44, yy, sx + wdt * 0.44, yy, 1.2 * u, shade(color, 0.6))
+    elif kind in ('boots_rubber', 'boots_leather'):
+        shaft_h = 9.5 * u if kind == 'boots_rubber' else 8.0 * u
+        if side_view:
+            fill_rrect(ctx, -0.36 * L - ow, -shaft_h - ow, 0.42 * L + 2 * ow, shaft_h + 1.5 * u + 2 * ow, 1.0 * u, OUTLINE)
+            fill_rrect(ctx, -0.36 * L, -shaft_h, 0.42 * L, shaft_h + 1.5 * u, 1.0 * u, color)          # shaft up the shin
+            ctx.move_to(-0.36 * L, 0.6 * u); ctx.line_to(-0.36 * L, -2.6 * u); ctx.curve_to(0.2 * L, -3.6 * u, 0.62 * L, -2.0 * u, 0.66 * L, 0.6 * u)
+            ctx.close_path(); col(ctx, OUTLINE); ctx.set_line_width(ow * 1.4); ctx.stroke_preserve(); col(ctx, color); ctx.fill()
+            fill_rrect(ctx, -0.38 * L - ow, 0.3 * u - ow, L * 1.06 + 2 * ow, 1.7 * u + 2 * ow, 0.6 * u, OUTLINE)
+            fill_rrect(ctx, -0.38 * L, 0.3 * u, L * 1.06, 1.7 * u, 0.6 * u, shade(color, 0.55) if kind == 'boots_leather' else '#2b2b2b')
+            if kind == 'boots_rubber':
+                line(ctx, -0.3 * L, -shaft_h + 1.5 * u, -0.3 * L, -2.0 * u, 0.9 * u, '#ffffff', 0.45)   # rubber shine
+                rect(ctx, -0.36 * L, -shaft_h, 0.42 * L, 1.4 * u, shade(color, 0.8))
+            else:
+                for k in range(4):                                                                     # laces + stitching
+                    yy = -shaft_h + 1.6 * u + k * 1.6 * u
+                    line(ctx, -0.02 * L, yy, 0.04 * L, yy + 0.6 * u, 0.45 * u, '#e9d8a6', 0.9)
+                fill_rrect(ctx, -0.4 * L, -0.2 * u, 0.2 * L, 2.4 * u, 0.3 * u, shade(color, 0.45))   # heel block
+        else:
+            sx = side * 0.6 * u; wdt = 6.0 * u
+            fill_rrect(ctx, sx - wdt * 0.42 - ow, -shaft_h - ow, wdt * 0.84 + 2 * ow, shaft_h + 2 * ow, 1.2 * u, OUTLINE)
+            fill_rrect(ctx, sx - wdt * 0.42, -shaft_h, wdt * 0.84, shaft_h, 1.2 * u, color)
+            fill_rrect(ctx, sx - wdt / 2 - ow, -4.0 * u - ow, wdt + 2 * ow, 5.0 * u + 2 * ow, 2.4 * u, OUTLINE)
+            fill_rrect(ctx, sx - wdt / 2, -4.0 * u, wdt, 5.0 * u, 2.4 * u, color)
+            fill_rrect(ctx, sx - wdt / 2 - 0.3 * u, 0.0, wdt + 0.6 * u, 1.6 * u, 0.7 * u, '#2b2b2b' if kind == 'boots_rubber' else shade(color, 0.55))
+            if kind == 'boots_rubber':
+                line(ctx, sx - wdt * 0.25, -shaft_h + 1.2 * u, sx - wdt * 0.25, -1.5 * u, 0.9 * u, '#ffffff', 0.45)
+    elif kind == 'leather':
+        if side_view:
+            ctx.move_to(-0.34 * L, 0.6 * u); ctx.line_to(-0.34 * L, -2.8 * u); ctx.curve_to(0.0, -3.8 * u, 0.5 * L, -2.6 * u, 0.68 * L, 0.6 * u)
+            ctx.close_path(); col(ctx, OUTLINE); ctx.set_line_width(ow * 1.4); ctx.stroke_preserve(); col(ctx, color); ctx.fill()
+            fill_ellipse(ctx, 0.3 * L, -1.6 * u, 0.16 * L, 0.6 * u, '#ffffff', 0.35)                    # polish shine
+            line(ctx, -0.05 * L, -3.0 * u, 0.25 * L, -2.6 * u, 0.4 * u, shade(color, 0.6))              # welt / lacing line
+            fill_rrect(ctx, -0.36 * L, 0.3 * u, L * 1.04, 1.0 * u, 0.4 * u, shade(color, 0.5))         # thin leather sole
+            fill_rrect(ctx, -0.36 * L, 0.3 * u, 0.18 * L, 1.8 * u, 0.3 * u, shade(color, 0.45))        # heel
+        else:
+            sx = side * 0.6 * u; wdt = 5.8 * u
+            fill_rrect(ctx, sx - wdt / 2 - ow, -3.4 * u - ow, wdt + 2 * ow, 4.4 * u + 2 * ow, 2.4 * u, OUTLINE)
+            fill_rrect(ctx, sx - wdt / 2, -3.4 * u, wdt, 4.4 * u, 2.4 * u, color)
+            fill_ellipse(ctx, sx - wdt * 0.12, -1.6 * u, wdt * 0.2, 0.6 * u, '#ffffff', 0.35)
+            fill_rrect(ctx, sx - wdt / 2, 0.6 * u, wdt, 0.9 * u, 0.4 * u, shade(color, 0.5))
+    ctx.restore()
+    return True
+
+
+def draw_garments(ctx, O, P, u, sh_y, hip_y, shw, hipw, nw, ow, t, back, LF):
+    """Overlays drawn on top of the torso: long coat panels, puffer quilting, scarf, swim top."""
+    if O.get('coat') and not back:
+        c = O['coat']; kn = hip_y + 17 * u * LF
+        for k in (-1, 1):                                   # coat skirt panels to the knees, open at the front
+            poly(ctx, [(k * hipw * 0.15, hip_y - 2 * u), (k * hipw * 1.2, hip_y - 2 * u), (k * hipw * 1.45, kn), (k * hipw * 0.25, kn)], OUTLINE)
+            poly(ctx, [(k * hipw * 0.18, hip_y - 1.6 * u), (k * hipw * 1.16, hip_y - 1.6 * u), (k * hipw * 1.38, kn - 0.5 * u), (k * hipw * 0.28, kn - 0.5 * u)], c)
+            line(ctx, k * hipw * 0.7, hip_y + 1 * u, k * hipw * 0.85, kn - 2 * u, max(0.6, ow * 0.5), shade(c, 0.75), 0.7)
+        for k in range(3):
+            fill_ellipse(ctx, -hipw * 0.32, sh_y + 8 * u + k * 5 * u, 0.8 * u, 0.8 * u, shade(c, 0.55))
+        rect(ctx, -hipw * 1.18, hip_y - 4 * u, hipw * 2.36, 2.2 * u, shade(c, 0.78))   # belt
+    if O.get('puffer') and not back:
+        c = O['puffer']
+        for k in range(1, 5):                                # quilted stitch lines across the torso
+            yy = sh_y + k * (hip_y - sh_y) / 5
+            ctx.move_to(-shw * 1.02, yy); ctx.curve_to(-shw * 0.4, yy + 1.2 * u, shw * 0.4, yy + 1.2 * u, shw * 1.02, yy)
+            ctx.set_line_width(max(0.7, ow * 0.7)); col(ctx, shade(c, 0.7), 0.85); ctx.stroke()
+        line(ctx, 0, sh_y, 0, hip_y, max(0.8, ow * 0.8), shade(c, 0.6), 0.9)   # zip
+    if O.get('swim') and P.female and not back:
+        c = O['swim']                                          # two-piece swim top (modest bandeau + straps)
+        fill_rrect(ctx, -shw * 0.86 - ow, sh_y + 5.2 * u - ow, shw * 1.72 + 2 * ow, 6.2 * u + 2 * ow, 2.4 * u, OUTLINE)
+        fill_rrect(ctx, -shw * 0.86, sh_y + 5.2 * u, shw * 1.72, 6.2 * u, 2.4 * u, c)
+        for k in (-1, 1):
+            line(ctx, k * shw * 0.5, sh_y + 5.6 * u, k * shw * 0.42, sh_y - 1.5 * u, 0.9 * u, c)
+        line(ctx, -shw * 0.7, sh_y + 7.0 * u, shw * 0.7, sh_y + 7.0 * u, 0.4 * u, '#ffffff', 0.4)
+    if O.get('scarf') and not back:
+        c = O['scarf']
+        fill_rrect(ctx, -nw * 1.9 - ow, sh_y - 3.6 * u - ow, nw * 3.8 + 2 * ow, 4.4 * u + 2 * ow, 2 * u, OUTLINE)
+        fill_rrect(ctx, -nw * 1.9, sh_y - 3.6 * u, nw * 3.8, 4.4 * u, 2 * u, c)
+        sw_ = 0.6 * u * math.sin(t * 2)
+        poly(ctx, [(nw * 0.6, sh_y), (nw * 1.8, sh_y), (nw * 1.9 + sw_, sh_y + 11 * u), (nw * 0.8 + sw_, sh_y + 11 * u)], c)
+        for k in range(3):
+            line(ctx, nw * 0.9 + k * 0.4 * u + sw_, sh_y + 11 * u, nw * 0.9 + k * 0.4 * u + sw_, sh_y + 12.5 * u, 0.4 * u, c)
+        for k in range(2):
+            line(ctx, -nw * 1.7, sh_y - 2.4 * u + k * 1.6 * u, nw * 1.7, sh_y - 2.4 * u + k * 1.6 * u, 0.4 * u, shade(c, 0.7), 0.6)
+
+# ---------------------------------------------------------------- HEADGEAR (user rule 2026-12-06)
+# O['hat'] = (kind, colour[, extra colour]). Original generic designs only: no team, brand or school logos.
+HAT_ALIAS = {'baseball': 'cap', 'baseball_cap': 'cap', 'snapback': 'cap', 'pompom': 'beanie_pom', 'bobble': 'beanie_pom',
+             'newsboy': 'flatcap', 'ivy': 'flatcap', 'mortarboard': 'gradcap', 'bike_helmet': 'helmet', 'dixie': 'sailor',
+             'sun_hat': 'sunhat', 'straw': 'sunhat', 'cone_hat': 'salakot', 'scarf_wrap': 'headwrap', 'sweatband': 'headband',
+             'derby': 'bowler', 'pith': 'safari', 'christmas': 'santa', 'tophat': 'top_hat', 'chef': 'chef_hat'}
+HEADGEAR = ('cap', 'cap_text', 'cap_back', 'cap_tilt', 'trucker', 'visor', 'beanie', 'beanie_pom', 'beret', 'bucket',
+            'fedora', 'kangol', 'flatcap', 'bowler', 'top_hat', 'cowboy', 'sunhat', 'salakot', 'safari', 'hardhat',
+            'helmet', 'chef_hat', 'gradcap', 'sailor', 'police', 'santa', 'party', 'headband', 'earmuffs', 'bandana',
+            'bandana_front', 'headwrap', 'hijab', 'turban')
+
+
+def draw_headgear(ctx, kind, hat, hcol, cx, cy, rx, ry, fo, back, t, phase, _hout, _hw):
+    x2 = hat[2] if len(hat) > 2 else None
+    dk, lt = shade(hcol, 0.72), shade(hcol, 1.3)
+
+    def dome(top=1.35, base=0.42, w=1.03):
+        ctx.move_to(cx - rx * w, cy - ry * base)
+        ctx.curve_to(cx - rx * w, cy - ry * (top + 0.05), cx + rx * w, cy - ry * (top + 0.05), cx + rx * w, cy - ry * base)
+        ctx.close_path()
+
+    def bill(c, wide=1.0):
+        if back:
+            return
+        ellipse(ctx, cx + fo * rx * 1.5, cy - ry * 0.44, rx * (0.95 if fo == 0 else 0.8) * wide, ry * 0.15)
+        _hout(); col(ctx, c); ctx.fill()
+
+    if kind == 'trucker':                 # foam front panel + mesh back + flat bill
+        dome(); _hout(); col(ctx, hcol); ctx.fill()
+        for i in range(-5, 6):
+            for j in range(3):
+                fill_ellipse(ctx, cx + i * rx * 0.18, cy - ry * (0.55 + j * 0.2), rx * 0.035, rx * 0.035, dk, 0.7)
+        if not back:
+            ctx.move_to(cx + fo * rx * 0.2 - rx * 0.62, cy - ry * 0.45)
+            ctx.curve_to(cx + fo * rx * 0.2 - rx * 0.62, cy - ry * 1.38, cx + fo * rx * 0.2 + rx * 0.62, cy - ry * 1.38,
+                         cx + fo * rx * 0.2 + rx * 0.62, cy - ry * 0.45)
+            ctx.close_path(); _hout(0.6); col(ctx, x2 or '#ffffff'); ctx.fill()
+        bill(hcol)
+        fill_ellipse(ctx, cx, cy - ry * 1.3, rx * 0.1, ry * 0.05, lt)
+    elif kind == 'visor':                 # sun visor: band + bill, open top (hair shows)
+        if not back:
+            ellipse(ctx, cx + fo * rx * 1.4, cy - ry * 0.5, rx * 1.0, ry * 0.2); _hout(); col(ctx, hcol); ctx.fill()
+        ctx.move_to(cx - rx * 1.03, cy - ry * 0.42)
+        ctx.curve_to(cx - rx * 0.6, cy - ry * 0.78, cx + rx * 0.6, cy - ry * 0.78, cx + rx * 1.03, cy - ry * 0.42)
+        ctx.set_line_width(ry * 0.2 + _hw * 2); col(ctx, OUTLINE, 0.85); ctx.stroke_preserve()
+        ctx.set_line_width(ry * 0.2); col(ctx, x2 or lt); ctx.stroke()
+    elif kind == 'beret':                 # flat soft disc tilted to one side, with the little stalk
+        _s = -1 if fo < 0 else 1
+        ellipse(ctx, cx + _s * rx * 0.22, cy - ry * 0.88, rx * 1.18, ry * 0.42); _hout(); col(ctx, hcol); ctx.fill()
+        fill_ellipse(ctx, cx + _s * rx * 0.1, cy - ry * 0.98, rx * 0.7, ry * 0.18, lt, 0.35)
+        ctx.move_to(cx - rx * 0.98, cy - ry * 0.62)
+        ctx.curve_to(cx - rx * 0.5, cy - ry * 0.74, cx + rx * 0.5, cy - ry * 0.74, cx + rx * 0.98, cy - ry * 0.62)
+        ctx.set_line_width(ry * 0.1); col(ctx, dk); ctx.stroke()
+        line(ctx, cx + _s * rx * 0.25, cy - ry * 1.28, cx + _s * rx * 0.3, cy - ry * 1.42, max(1.0, rx * 0.06), dk)
+    elif kind == 'bucket':                # bucket hat: soft crown + sloping all-round brim, stitch rings
+        ctx.move_to(cx - rx * 0.98, cy - ry * 0.6)
+        ctx.curve_to(cx - rx * 1.2, cy - ry * 0.45, cx - rx * 1.4, cy - ry * 0.3, cx - rx * 1.42, cy - ry * 0.22)
+        ctx.curve_to(cx - rx * 0.5, cy - ry * 0.12, cx + rx * 0.5, cy - ry * 0.12, cx + rx * 1.42, cy - ry * 0.22)
+        ctx.curve_to(cx + rx * 1.4, cy - ry * 0.3, cx + rx * 1.2, cy - ry * 0.45, cx + rx * 0.98, cy - ry * 0.6)
+        ctx.close_path(); _hout(); col(ctx, dk); ctx.fill()
+        ctx.move_to(cx - rx * 0.98, cy - ry * 0.55)
+        ctx.curve_to(cx - rx * 0.88, cy - ry * 1.45, cx + rx * 0.88, cy - ry * 1.45, cx + rx * 0.98, cy - ry * 0.55)
+        ctx.close_path(); _hout(); col(ctx, hcol); ctx.fill()
+        for k in (0.75, 0.95):
+            ctx.move_to(cx - rx * 0.9, cy - ry * k)
+            ctx.curve_to(cx - rx * 0.4, cy - ry * (k + 0.12), cx + rx * 0.4, cy - ry * (k + 0.12), cx + rx * 0.9, cy - ry * k)
+            ctx.set_line_width(max(0.5, rx * 0.022)); ctx.set_dash([rx * 0.06, rx * 0.04]); col(ctx, lt, 0.7); ctx.stroke(); ctx.set_dash([])
+    elif kind == 'flatcap':               # newsboy / ivy cap: flat crown sloping forward, short bill
+        _s = -1 if fo < 0 else 1
+        ctx.move_to(cx - _s * rx * 1.04, cy - ry * 0.45)
+        ctx.curve_to(cx - _s * rx * 1.08, cy - ry * 1.15, cx - _s * rx * 0.2, cy - ry * 1.3, cx + _s * rx * 0.8, cy - ry * 1.05)
+        ctx.curve_to(cx + _s * rx * 1.2, cy - ry * 0.9, cx + _s * rx * 1.3, cy - ry * 0.6, cx + _s * rx * 1.15, cy - ry * 0.45)
+        ctx.close_path(); _hout(); col(ctx, hcol); ctx.fill()
+        for i in range(5):                # tweed flecks
+            fill_ellipse(ctx, cx - rx * 0.6 + i * rx * 0.3, cy - ry * (0.75 + 0.1 * (i % 2)), rx * 0.05, rx * 0.03, lt, 0.5)
+        if not back:
+            ellipse(ctx, cx + _s * rx * (0.7 + abs(fo) * 0.5), cy - ry * 0.47, rx * 0.65, ry * 0.1); _hout(); col(ctx, dk); ctx.fill()
+    elif kind == 'bowler':                # round dome + narrow curled brim
+        ellipse(ctx, cx, cy - ry * 0.55, rx * 1.3, ry * 0.15); _hout(); col(ctx, dk); ctx.fill()
+        dome(top=1.45, base=0.55, w=0.88); _hout(); col(ctx, hcol); ctx.fill()
+        rect(ctx, cx - rx * 0.86, cy - ry * 0.72, rx * 1.72, ry * 0.14, x2 or shade(hcol, 0.5))
+        fill_ellipse(ctx, cx - rx * 0.35, cy - ry * 1.15, rx * 0.25, ry * 0.12, '#ffffff', 0.18)
+    elif kind == 'top_hat':               # tall cylinder + brim + ribbon band
+        ellipse(ctx, cx, cy - ry * 0.55, rx * 1.38, ry * 0.15); _hout(); col(ctx, dk); ctx.fill()
+        ctx.rectangle(cx - rx * 0.78, cy - ry * 2.0, rx * 1.56, ry * 1.45); _hout(); col(ctx, hcol); ctx.fill()
+        ellipse(ctx, cx, cy - ry * 2.0, rx * 0.78, ry * 0.1); _hout(); col(ctx, lt); ctx.fill()
+        rect(ctx, cx - rx * 0.78, cy - ry * 0.85, rx * 1.56, ry * 0.2, x2 or '#b23a48')
+        rect(ctx, cx - rx * 0.55, cy - ry * 1.9, rx * 0.12, ry * 1.0, '#ffffff', 0.15)
+    elif kind == 'cowboy':                # upturned wide brim + pinched crown + band
+        ctx.move_to(cx - rx * 1.85, cy - ry * 0.95)
+        ctx.curve_to(cx - rx * 1.4, cy - ry * 0.3, cx + rx * 1.4, cy - ry * 0.3, cx + rx * 1.85, cy - ry * 0.95)
+        ctx.curve_to(cx + rx * 1.3, cy - ry * 0.6, cx - rx * 1.3, cy - ry * 0.6, cx - rx * 1.85, cy - ry * 0.95)
+        ctx.close_path(); _hout(); col(ctx, dk); ctx.fill()
+        ctx.move_to(cx - rx * 0.85, cy - ry * 0.6)
+        ctx.curve_to(cx - rx * 0.95, cy - ry * 1.55, cx - rx * 0.3, cy - ry * 1.45, cx, cy - ry * 1.3)
+        ctx.curve_to(cx + rx * 0.3, cy - ry * 1.45, cx + rx * 0.95, cy - ry * 1.55, cx + rx * 0.85, cy - ry * 0.6)
+        ctx.close_path(); _hout(); col(ctx, hcol); ctx.fill()
+        rect(ctx, cx - rx * 0.86, cy - ry * 0.82, rx * 1.72, ry * 0.16, x2 or '#3d2b1f')
+        line(ctx, cx, cy - ry * 1.28, cx, cy - ry * 0.95, max(0.6, rx * 0.03), dk, 0.6)
+    elif kind == 'sunhat':                # wide floppy straw brim + dome + ribbon
+        ctx.move_to(cx - rx * 1.9, cy - ry * 0.4)
+        ctx.curve_to(cx - rx * 1.5, cy - ry * 0.95, cx + rx * 1.5, cy - ry * 0.95, cx + rx * 1.9, cy - ry * 0.4)
+        ctx.curve_to(cx + rx * 1.3, cy - ry * 0.25, cx - rx * 1.3, cy - ry * 0.25, cx - rx * 1.9, cy - ry * 0.4)
+        ctx.close_path(); _hout(); col(ctx, hcol); ctx.fill()
+        for i in range(-6, 7):
+            line(ctx, cx + i * rx * 0.13, cy - ry * 0.62, cx + i * rx * 0.28, cy - ry * 0.36, max(0.4, rx * 0.018), dk, 0.45)
+        dome(top=1.4, base=0.62, w=0.85); _hout(); col(ctx, hcol); ctx.fill()
+        rect(ctx, cx - rx * 0.84, cy - ry * 0.8, rx * 1.68, ry * 0.16, x2 or '#e76f51')
+        if not back:
+            _s = -1 if fo < 0 else 1    # ribbon bow at the side
+            fill_ellipse(ctx, cx - _s * rx * 0.8, cy - ry * 0.72, rx * 0.16, ry * 0.12, x2 or '#e76f51')
+    elif kind == 'salakot':               # Filipino woven cone hat with the tip knob
+        _c = hcol
+        ctx.move_to(cx, cy - ry * 1.62)
+        ctx.curve_to(cx + rx * 0.5, cy - ry * 1.3, cx + rx * 1.4, cy - ry * 0.75, cx + rx * 1.75, cy - ry * 0.5)
+        ctx.curve_to(cx + rx * 0.8, cy - ry * 0.3, cx - rx * 0.8, cy - ry * 0.3, cx - rx * 1.75, cy - ry * 0.5)
+        ctx.curve_to(cx - rx * 1.4, cy - ry * 0.75, cx - rx * 0.5, cy - ry * 1.3, cx, cy - ry * 1.62)
+        ctx.close_path(); _hout(); col(ctx, _c); ctx.fill()
+        for i in range(-6, 7):            # weave spokes
+            line(ctx, cx, cy - ry * 1.58, cx + i * rx * 0.27, cy - ry * (0.37 + 0.004 * i * i), max(0.4, rx * 0.02), shade(_c, 0.7), 0.55)
+        for k in (0.75, 1.05, 1.32):
+            ctx.move_to(cx - rx * (1.62 - k * 0.95), cy - ry * (k - 0.2))
+            ctx.curve_to(cx - rx * 0.3, cy - ry * (k - 0.32), cx + rx * 0.3, cy - ry * (k - 0.32), cx + rx * (1.62 - k * 0.95), cy - ry * (k - 0.2))
+            ctx.set_line_width(max(0.4, rx * 0.02)); col(ctx, shade(_c, 0.7), 0.45); ctx.stroke()
+        fill_ellipse(ctx, cx, cy - ry * 1.62, rx * 0.12, ry * 0.08, x2 or shade(_c, 0.55))
+    elif kind == 'safari':                # pith helmet: tall dome + all-round brim + band
+        ellipse(ctx, cx, cy - ry * 0.48, rx * 1.4, ry * 0.2); _hout(); col(ctx, dk); ctx.fill()
+        dome(top=1.6, base=0.5, w=0.95); _hout(); col(ctx, hcol); ctx.fill()
+        rect(ctx, cx - rx * 0.93, cy - ry * 0.72, rx * 1.86, ry * 0.15, x2 or shade(hcol, 0.55))
+        fill_ellipse(ctx, cx, cy - ry * 1.55, rx * 0.12, ry * 0.07, dk)
+    elif kind == 'hardhat':               # construction helmet: shiny dome, centre ridge, short brim
+        ellipse(ctx, cx, cy - ry * 0.48, rx * 1.25, ry * 0.13); _hout(); col(ctx, dk); ctx.fill()
+        dome(top=1.5, base=0.5, w=1.05); _hout(); col(ctx, hcol); ctx.fill()
+        ctx.move_to(cx, cy - ry * 1.5); ctx.line_to(cx, cy - ry * 0.55)
+        ctx.set_line_width(rx * 0.16); col(ctx, lt); ctx.stroke()
+        fill_ellipse(ctx, cx - rx * 0.45, cy - ry * 1.1, rx * 0.22, ry * 0.18, '#ffffff', 0.35)
+    elif kind == 'helmet':                # bike helmet: long vented shell + chin strap
+        ctx.move_to(cx - rx * 1.08, cy - ry * 0.35)
+        ctx.curve_to(cx - rx * 1.15, cy - ry * 1.5, cx + rx * 1.15, cy - ry * 1.5, cx + rx * 1.12, cy - ry * 0.35)
+        ctx.close_path(); _hout(); col(ctx, hcol); ctx.fill()
+        for i in (-2, -1, 0, 1, 2):
+            fill_rrect(ctx, cx + i * rx * 0.36 - rx * 0.08, cy - ry * 1.18, rx * 0.16, ry * 0.42, rx * 0.06, '#1b1b1b', 0.75)
+        rect(ctx, cx - rx * 1.08, cy - ry * 0.5, rx * 2.16, ry * 0.12, x2 or dk)
+        for k in (-1, 1):
+            line(ctx, cx + k * rx * 0.95, cy - ry * 0.4, cx + k * rx * 0.55, cy + ry * 0.85, max(0.8, rx * 0.04), '#2b2b2b', 0.8)
+    elif kind == 'chef_hat':              # tall puffy toque
+        for (dx, dy, r) in ((-0.55, 1.55, 0.5), (0.55, 1.55, 0.5), (0.0, 1.85, 0.55), (-0.3, 1.25, 0.45), (0.3, 1.25, 0.45)):
+            ellipse(ctx, cx + dx * rx, cy - dy * ry, r * rx, r * rx); _hout(0.6); col(ctx, hcol); ctx.fill()
+        fill_rrect(ctx, cx - rx * 0.9, cy - ry * 0.95, rx * 1.8, ry * 0.45, rx * 0.12, OUTLINE, 0.8)
+        fill_rrect(ctx, cx - rx * 0.88, cy - ry * 0.93, rx * 1.76, ry * 0.41, rx * 0.1, shade(hcol, 0.93))
+        for i in (-1, 0, 1):
+            line(ctx, cx + i * rx * 0.4, cy - ry * 1.05, cx + i * rx * 0.45, cy - ry * 1.6, max(0.5, rx * 0.02), '#c9d2dc', 0.7)
+    elif kind == 'gradcap':               # mortarboard + swinging tassel (generic, no school crest)
+        dome(top=1.15, base=0.45, w=1.0); _hout(); col(ctx, hcol); ctx.fill()
+        ctx.move_to(cx - rx * 1.45, cy - ry * 1.08); ctx.line_to(cx, cy - ry * 1.32)
+        ctx.line_to(cx + rx * 1.45, cy - ry * 1.08); ctx.line_to(cx, cy - ry * 0.86); ctx.close_path()
+        _hout(); col(ctx, shade(hcol, 1.15)); ctx.fill()
+        fill_ellipse(ctx, cx, cy - ry * 1.09, rx * 0.08, rx * 0.08, x2 or '#f2c14e')
+        sw = math.sin(t * 2.2 + phase) * 0.08
+        tx, ty = cx + rx * (1.15 + sw), cy - ry * 0.55
+        line(ctx, cx, cy - ry * 1.09, cx + rx * 1.1, cy - ry * 1.05, max(0.7, rx * 0.03), x2 or '#f2c14e')
+        line(ctx, cx + rx * 1.1, cy - ry * 1.05, tx, ty, max(0.7, rx * 0.03), x2 or '#f2c14e')
+        fill_rrect(ctx, tx - rx * 0.07, ty, rx * 0.14, ry * 0.3, rx * 0.04, x2 or '#f2c14e')
+    elif kind == 'sailor':                # white dixie cup with a rolled brim
+        dome(top=1.3, base=0.6, w=0.95); _hout(); col(ctx, hcol); ctx.fill()
+        fill_rrect(ctx, cx - rx * 1.08, cy - ry * 0.72, rx * 2.16, ry * 0.3, ry * 0.14, OUTLINE, 0.8)
+        fill_rrect(ctx, cx - rx * 1.06, cy - ry * 0.7, rx * 2.12, ry * 0.26, ry * 0.12, shade(hcol, 0.92))
+        if x2:
+            rect(ctx, cx - rx * 0.93, cy - ry * 0.8, rx * 1.86, ry * 0.07, x2)
+    elif kind == 'santa':                 # red floppy hat, white fur trim, pom-pom flopping to the side
+        _s = -1 if fo < 0 else 1
+        sw = math.sin(t * 2.0 + phase) * 0.1
+        ctx.move_to(cx - rx * 1.02, cy - ry * 0.55)
+        ctx.curve_to(cx - rx * 0.8, cy - ry * 1.6, cx + _s * rx * 0.6, cy - ry * 1.75, cx + _s * rx * (1.35 + sw), cy - ry * 1.05)
+        ctx.curve_to(cx + _s * rx * 0.9, cy - ry * 1.25, cx + rx * 0.9, cy - ry * 1.0, cx + rx * 1.02, cy - ry * 0.55)
+        ctx.close_path(); _hout(); col(ctx, hcol); ctx.fill()
+        fill_rrect(ctx, cx - rx * 1.12, cy - ry * 0.72, rx * 2.24, ry * 0.32, ry * 0.15, OUTLINE, 0.8)
+        fill_rrect(ctx, cx - rx * 1.1, cy - ry * 0.7, rx * 2.2, ry * 0.28, ry * 0.13, '#ffffff')
+        fill_ellipse(ctx, cx + _s * rx * (1.35 + sw), cy - ry * 1.05, rx * 0.22, rx * 0.22, '#ffffff')
+    elif kind == 'party':                 # striped party cone + pom, tilted
+        _s = -1 if fo < 0 else 1
+        ax, ay = cx + _s * rx * 0.3, cy - ry * 1.85
+        ctx.move_to(ax, ay); ctx.line_to(cx + _s * rx * 0.8, cy - ry * 0.62); ctx.line_to(cx - _s * rx * 0.3, cy - ry * 0.72)
+        ctx.close_path(); _hout(); col(ctx, hcol); ctx.fill()
+        for k in (0.35, 0.6, 0.82):
+            line(ctx, ax + (cx - _s * rx * 0.3 - ax) * k, ay + (cy - ry * 0.72 - ay) * k,
+                 ax + (cx + _s * rx * 0.8 - ax) * k, ay + (cy - ry * 0.62 - ay) * k, rx * 0.08, x2 or '#ffffff', 0.85)
+        fill_ellipse(ctx, ax, ay, rx * 0.16, rx * 0.16, x2 or '#ffd166')
+    elif kind == 'headband':              # sporty sweatband across the forehead
+        ctx.move_to(cx - rx * 1.03, cy - ry * 0.42)
+        ctx.curve_to(cx - rx * 0.6, cy - ry * 0.8, cx + rx * 0.6, cy - ry * 0.8, cx + rx * 1.03, cy - ry * 0.42)
+        ctx.set_line_width(ry * 0.22 + _hw * 2); col(ctx, OUTLINE, 0.85); ctx.stroke_preserve()
+        ctx.set_line_width(ry * 0.22); col(ctx, hcol); ctx.stroke_preserve()
+        ctx.set_line_width(ry * 0.05); col(ctx, x2 or '#ffffff', 0.9); ctx.stroke()
+    elif kind == 'earmuffs':              # band over the top + fluffy muffs on the ears
+        ctx.arc(cx, cy - ry * 0.05, rx * 1.05, math.pi * 1.05, math.pi * 1.95)
+        ctx.set_line_width(rx * 0.12 + _hw * 2); col(ctx, OUTLINE, 0.85); ctx.stroke_preserve()
+        ctx.set_line_width(rx * 0.12); col(ctx, x2 or '#555b66'); ctx.stroke()
+        for k in (-1, 1):
+            if back or abs(fo) < 0.5 or k * fo < 0 or True:
+                fill_ellipse(ctx, cx + k * rx * 1.0, cy + ry * 0.02, rx * 0.34 + _hw, rx * 0.36 + _hw, OUTLINE, 0.85)
+                fill_ellipse(ctx, cx + k * rx * 1.0, cy + ry * 0.02, rx * 0.34, rx * 0.36, hcol)
+                fill_ellipse(ctx, cx + k * rx * 0.95, cy - ry * 0.05, rx * 0.15, rx * 0.12, '#ffffff', 0.35)
+    elif kind == 'headwrap':              # wrapped fabric with a front knot
+        dome(top=1.55, base=0.4, w=1.08); _hout(); col(ctx, hcol); ctx.fill()
+        for k in (0.6, 0.85, 1.1):
+            ctx.move_to(cx - rx * 1.0, cy - ry * (k - 0.1))
+            ctx.curve_to(cx - rx * 0.3, cy - ry * (k + 0.35), cx + rx * 0.3, cy - ry * (k + 0.1), cx + rx * 1.0, cy - ry * (k + 0.2))
+            ctx.set_line_width(max(0.6, rx * 0.03)); col(ctx, dk, 0.7); ctx.stroke()
+        if not back:
+            fill_ellipse(ctx, cx + fo * rx * 0.3 - rx * 0.2, cy - ry * 1.45, rx * 0.3, ry * 0.2, x2 or lt)
+            fill_ellipse(ctx, cx + fo * rx * 0.3 + rx * 0.2, cy - ry * 1.45, rx * 0.3, ry * 0.2, x2 or lt)
+            fill_ellipse(ctx, cx + fo * rx * 0.3, cy - ry * 1.42, rx * 0.14, ry * 0.14, dk)
+    elif kind == 'hijab':                 # respectful headscarf: covers hair and neck, face open
+        ctx.save()
+        ctx.set_fill_rule(cairo.FILL_RULE_EVEN_ODD)
+        ctx.move_to(cx - rx * 1.12, cy + ry * 1.45)
+        ctx.curve_to(cx - rx * 1.35, cy - ry * 0.2, cx - rx * 1.15, cy - ry * 1.3, cx, cy - ry * 1.28)
+        ctx.curve_to(cx + rx * 1.15, cy - ry * 1.3, cx + rx * 1.35, cy - ry * 0.2, cx + rx * 1.12, cy + ry * 1.45)
+        ctx.close_path()
+        if not back:
+            ctx.new_sub_path(); ellipse(ctx, cx + fo * rx * 0.18, cy + ry * 0.27, rx * 0.8, ry * 0.74)
+        _hout(); col(ctx, hcol); ctx.fill()
+        ctx.restore()
+        for k in (-1, 1):
+            ctx.move_to(cx + k * rx * 0.95, cy - ry * 0.6)
+            ctx.curve_to(cx + k * rx * 1.15, cy + ry * 0.2, cx + k * rx * 1.0, cy + ry * 0.9, cx + k * rx * 0.85, cy + ry * 1.35)
+            ctx.set_line_width(max(0.6, rx * 0.03)); col(ctx, dk, 0.6); ctx.stroke()
+    elif kind == 'turban':                # wrapped turban: layered folds rising to a peak
+        ctx.move_to(cx - rx * 1.1, cy - ry * 0.35)
+        ctx.curve_to(cx - rx * 1.25, cy - ry * 1.5, cx - rx * 0.2, cy - ry * 1.75, cx, cy - ry * 1.6)
+        ctx.curve_to(cx + rx * 0.2, cy - ry * 1.75, cx + rx * 1.25, cy - ry * 1.5, cx + rx * 1.1, cy - ry * 0.35)
+        ctx.close_path(); _hout(); col(ctx, hcol); ctx.fill()
+        for k in (0.6, 0.9, 1.2):
+            for sg in (-1, 1):
+                ctx.move_to(cx + sg * rx * 1.05, cy - ry * k)
+                ctx.curve_to(cx + sg * rx * 0.6, cy - ry * (k + 0.25), cx + sg * rx * 0.15, cy - ry * (k + 0.4), cx - sg * rx * 0.1, cy - ry * (k + 0.5))
+                ctx.set_line_width(max(0.6, rx * 0.03)); col(ctx, dk, 0.65); ctx.stroke()
 
 
 GRAPHICS = ['crown', 'star', 'flame', 'mic', 'boombox', 'lightning', 'palm', 'bear', 'roses', 'vinyl', 'wings', 'sneaker']
@@ -905,7 +1443,7 @@ STYLE = {'head': 1.0, 'shade': False, 'fg_dx': 0.0, 'fg_dy': 0.0, 'legs': 1.0, '
 
 def draw_person(ctx, P, O, x, y, h, facing='front', t=0.0, action='stand', expr='neutral',
                 phase=0.0, rot=0.0, upper_only=False, gaze=None, blink_seed=None, talk=False,
-                sign_text=None, alpha=1.0):
+                sign_text=None, alpha=1.0, prop=None):
     """x,y = feet center. h = full height in px. facing: front/back/l/r (3/4 views)."""
     ctx.save()
     ctx.translate(x, y)
@@ -915,7 +1453,14 @@ def draw_person(ctx, P, O, x, y, h, facing='front', t=0.0, action='stand', expr=
     bw = P.build
     fdir = {'front': 0, 'back': 0, 'l': -1, 'r': 1}[facing]
     back = facing == 'back'
+    O = norm_outfit(O)
+    FOOT['kind'] = O.get('footwear') if isinstance(O, dict) else None
+    FOOT['color'] = O.get('foot_c') if isinstance(O, dict) else None
+    FOOT['rubber'] = O.get('raincoat') if isinstance(O, dict) else None
+    FOOT['skin'] = P.skin
     arms, legs, bob, ex = pose_for(action, t, phase, fdir)
+    if action == 'think' and gaze is None:
+        gaze = (0.6 * (fdir if fdir else 1), -2.3)     # eyes up and to the side while thinking
     if ex.get('sway'):
         ctx.rotate(ex['sway'])
     if back:
@@ -934,7 +1479,9 @@ def draw_person(ctx, P, O, x, y, h, facing='front', t=0.0, action='stand', expr=
     if P.female:
         shw *= 0.9
         hipw *= 1.08
-    limb_w = 5.2 * u * (1 + (bw - 1) * 0.6)
+        if getattr(P, 'curvy', False):
+            hipw *= 1.22
+    limb_w = 5.2 * u * (1 + (bw - 1) * 0.6) * (1 + 0.32 * getattr(P, 'muscle', 0.0))
     leg_w = 6.3 * u * (1 + (bw - 1) * 0.6)
     skin = P.skin
     skin_d = shade(skin, 0.8)
@@ -973,9 +1520,9 @@ def draw_person(ctx, P, O, x, y, h, facing='front', t=0.0, action='stand', expr=
             ctx.set_line_width(0.5 * u)
             col(ctx, shade(hc, 1.9), 0.35)
             ctx.stroke()
-    if P.hair in ('long', 'locs', 'braids_long'):
+    if P.hair in ('long', 'long_bangs', 'locs', 'braids_long', 'waves_long'):
         hc = P.hair_color
-        L = 26 * u if P.hair == 'long' else 30 * u
+        L = 44 * u if P.hair == 'long_bangs' else 26 * u if P.hair == 'long' else (36 * u if P.hair == 'waves_long' else 30 * u)
         ctx.save()
         rrect(ctx, -head_rx * 1.18, head_cy - head_ry * 0.6, head_rx * 2.36, L, head_rx * 0.9)
         col(ctx, hc)
@@ -996,13 +1543,13 @@ def draw_person(ctx, P, O, x, y, h, facing='front', t=0.0, action='stand', expr=
         _shoes = []
         thigh = 24 * u * LF
         shin = 23 * u * LF
-        pc = O['pants']
+        pc = O.get('shorts') or O['pants']
         for side, ta, sa in ((-1, tL, sL), (1, tR, sR)):
-            H_ = (side * hipw * 0.52, hip_y)
+            H_ = (side * hipw * (0.6 if getattr(P, 'curvy', False) else 0.52), hip_y)
             K_ = limb_pts(H_[0], H_[1], ta, thigh)
             A_ = limb_pts(K_[0], K_[1], sa, shin)
             C_ = along(K_, A_, 0.38)
-            if O['trunks'] or O['dress']:
+            if O['trunks'] or O['dress'] or O.get('shorts'):
                 # bare legs: thigh, knee, calf muscle, ankle
                 chain(ctx, [H_, along(H_, K_, 0.4), K_, C_, A_], [leg_w * 1.2, leg_w * 1.18, leg_w * 0.82, leg_w * 1.0, leg_w * 0.55], skin, ow)
                 kx, ky = K_
@@ -1012,13 +1559,19 @@ def draw_person(ctx, P, O, x, y, h, facing='front', t=0.0, action='stand', expr=
                 ctx.stroke()
                 if O['sock']:
                     chain(ctx, [along(K_, A_, 0.72), A_], [leg_w * 0.72, leg_w * 0.62], O['sock'], ow)
+                if O.get('shorts') and not O['trunks'] and not O['dress']:
+                    # knee-length shorts over the thigh
+                    chain(ctx, [H_, along(H_, K_, 0.45), along(H_, K_, 0.95)], [leg_w * 1.5, leg_w * 1.45, leg_w * 1.4], O['shorts'], ow)
+                    hq = along(H_, K_, 0.95); dxq, dyq = math.cos(ta), -math.sin(ta)
+                    line(ctx, hq[0] - dxq * leg_w * 0.7, hq[1] - dyq * leg_w * 0.7, hq[0] + dxq * leg_w * 0.7, hq[1] + dyq * leg_w * 0.7,
+                         max(0.8, ow * 0.7), shade(O['shorts'], 0.6))
             else:
                 hem = along(K_, A_, 0.98 if fit == 'baggy' else (0.9 if fit == 'regular' else 0.88))
                 if STYLE['shade']:
                     hem = along(K_, A_, 0.84 if fit == 'baggy' else 0.86)
                 # ankle (sock / skin) below hem
                 chain(ctx, [hem, A_], [leg_w * 0.6, leg_w * 0.56], O['sock'] or shade(skin, 0.9), ow)
-                chain(ctx, [H_, along(H_, K_, 0.4), K_, along(K_, hem, 0.35), hem], [leg_w * pf * (1.3 if P.female else 1.26), leg_w * pf * (1.24 if P.female else 1.2), leg_w * pf * 0.94, leg_w * pf * (1.06 if not P.female else 1.0), leg_w * (1.5 if fit == 'baggy' else 0.9 * pf)], pc, ow, tex=O.get('tex', {}).get('pants'))
+                chain(ctx, [H_, along(H_, K_, 0.4), K_, along(K_, hem, 0.35), hem], [leg_w * pf * ((1.95 if getattr(P, 'curvy', False) else 1.3) if P.female else 1.26), leg_w * pf * ((1.6 if getattr(P, 'curvy', False) else 1.24) if P.female else 1.2), leg_w * pf * 0.94, leg_w * pf * (1.06 if not P.female else 1.0), leg_w * (1.5 if fit == 'baggy' else 0.9 * pf)], pc, ow, tex=O.get('tex', {}).get('pants'))
                 # crease, knee folds, hem line
                 m1 = along(H_, K_, 0.35)
                 line(ctx, m1[0], m1[1], hem[0], hem[1], max(0.6, ow * 0.5), shade(pc, 0.72), 0.8)
@@ -1041,7 +1594,7 @@ def draw_person(ctx, P, O, x, y, h, facing='front', t=0.0, action='stand', expr=
                 line(ctx, hx2 - dx_ * leg_w * 0.5, hy2 - dy_ * leg_w * 0.5, hx2 + dx_ * leg_w * 0.5,
                      hy2 + dy_ * leg_w * 0.5, max(0.8, ow * 0.7), shade(pc, 0.6))
             fd_ = fdir
-            if STYLE['shade'] and not (O['trunks'] or O['dress']):
+            if STYLE['shade'] and not (O['trunks'] or O['dress'] or O.get('shorts')):
                 # rolled cuff band at the hem
                 dxh, dyh = math.cos(sa), -math.sin(sa)
                 cw = leg_w * (1.42 if fit == 'baggy' else 1.0)
@@ -1072,7 +1625,9 @@ def draw_person(ctx, P, O, x, y, h, facing='front', t=0.0, action='stand', expr=
         """Curved torso: sloped shoulders, chest/back, waist taper, hips (body type aware)."""
         e = extra + (tf if not O['shirtless'] else 0)
         waist_y = sh_y + (hip_y - sh_y) * 0.64
-        if P.female:
+        if P.female and getattr(P, 'curvy', False):
+            sw_, ww, hw = shw * 1.02, hipw * 0.56, hipw * 1.22     # hourglass
+        elif P.female:
             sw_, ww, hw = shw * 0.98, hipw * 0.7, hipw * 1.18
         elif bw < 1.08:
             sw_, ww, hw = shw * 1.06, hipw * 0.8, hipw * 0.94    # lean V-shape
@@ -1080,6 +1635,10 @@ def draw_person(ctx, P, O, x, y, h, facing='front', t=0.0, action='stand', expr=
             sw_, ww, hw = shw * 1.03, hipw * 0.94, hipw * 1.02   # big frame
         else:
             sw_, ww, hw = shw * 1.03, hipw * 0.86, hipw         # average
+        _mu, _be, _hp = getattr(P, 'muscle', 0.0), getattr(P, 'belly', 0.0), getattr(P, 'hips', 0.0)
+        sw_ *= 1 + 0.24 * _mu
+        ww = ww * (1 - 0.1 * _mu) + hipw * 0.75 * _be
+        hw = hw * (1 + 0.3 * _hp) + hipw * 0.18 * _be
         nk = 3.8 * u
         ctx.move_to(-nk, sh_y - 3.0 * u - e)
         ctx.curve_to(-sw_ * 0.6, sh_y - 2.8 * u - e, -sw_ * 1.06 - e, sh_y - 2.2 * u, -sw_ * 1.06 - e, sh_y + 2.5 * u)
@@ -1106,6 +1665,35 @@ def draw_person(ctx, P, O, x, y, h, facing='front', t=0.0, action='stand', expr=
             line(ctx, 0, sh_y + 2 * u, 0, hip_y - 3 * u, max(0.6, ow * 0.5), shade(O['jacket'] or O['shirt'], 0.75), 0.6)
             return
         c_ = shade(skin if O['shirtless'] else O['shirt'], 0.78)
+        _mu, _be, _bu = getattr(P, 'muscle', 0.0), getattr(P, 'belly', 0.0), getattr(P, 'bust', 0.0)
+        if _be > 0.15:                                      # round belly: lower curve + soft highlight
+            wy_ = sh_y + (hip_y - sh_y) * 0.64
+            ctx.move_to(-hipw * (0.55 + 0.3 * _be), wy_ - 2 * u)
+            ctx.curve_to(-hipw * 0.6, wy_ + (4 + 5 * _be) * u, hipw * 0.6, wy_ + (4 + 5 * _be) * u, hipw * (0.55 + 0.3 * _be), wy_ - 2 * u)
+            ctx.set_line_width(max(0.7, ow * 0.6)); col(ctx, c_, 0.6); ctx.stroke()
+            fill_ellipse(ctx, -hipw * 0.25, wy_ - 1 * u, hipw * 0.3 * (0.6 + _be), 2.4 * u, '#ffffff', 0.12)
+        if _mu > 0.15 and not P.female:                     # pecs + centre line (reads through a tee)
+            for k in (-1, 1):
+                ctx.move_to(k * shw * 0.06, sh_y + (9 + 2 * _mu) * u)
+                ctx.curve_to(k * shw * 0.3, sh_y + (11.5 + 2 * _mu) * u, k * shw * 0.7, sh_y + (11 + 2 * _mu) * u, k * shw * 0.86, sh_y + 6.5 * u)
+                ctx.set_line_width(max(0.7, ow * 0.65)); col(ctx, c_, 0.75); ctx.stroke()
+            line(ctx, 0, sh_y + 4 * u, 0, sh_y + 10 * u, max(0.6, ow * 0.5), c_, 0.5)
+            if O['shirtless']:
+                for r_ in range(3):
+                    for k in (-1, 1):
+                        fill_ellipse(ctx, k * shw * 0.17, sh_y + (14 + r_ * 3.2) * u, shw * 0.13, 1.3 * u, shade(skin, 0.86), 0.5)
+            return
+        if P.female and (getattr(P, 'curvy', False) or _bu > 0.35) and not O['jacket']:
+            # fuller bust: soft rounded under-curves + a light highlight (clothed, modest)
+            for k in (-1, 1):
+                ctx.move_to(k * shw * 0.08, sh_y + 7 * u)
+                _d = (10.5 + 5 * max(_bu, 0.5)) * u
+                ctx.curve_to(k * shw * 0.2, sh_y + _d, k * shw * 0.75, sh_y + _d - 0.5 * u, k * shw * 0.86, sh_y + 7.5 * u)
+                ctx.set_line_width(max(0.7, ow * 0.6))
+                col(ctx, c_, 0.7)
+                ctx.stroke()
+                fill_ellipse(ctx, k * shw * 0.45, sh_y + 7.5 * u, shw * 0.18, 2.2 * u, '#ffffff', 0.16)
+            return
         for k in (-1, 1):
             ctx.move_to(k * shw * 0.15, sh_y + (9 if P.female else 8) * u)
             ctx.curve_to(k * shw * 0.35, sh_y + (11 if P.female else 9.5) * u, k * shw * 0.6, sh_y + (10.5 if P.female else 9) * u,
@@ -1126,6 +1714,19 @@ def draw_person(ctx, P, O, x, y, h, facing='front', t=0.0, action='stand', expr=
 
     def draw_arm(side, ua, fa):
         S_ = (side * (shw - limb_w * 0.35), sh_y + 1.5 * u)
+        if side in REACH:     # hands on a target (handlebars, steering wheel, desk): two-bone IK to that point
+            tx_, ty_ = ctx.device_to_user(*REACH[side])
+            dx_, dy_ = tx_ - S_[0], ty_ - S_[1]
+            d_ = max(abs(upper - fore) + 0.5, min(upper + fore - 0.5, math.hypot(dx_, dy_)))
+            base_ = math.atan2(dx_, dy_)
+            al_ = math.acos(max(-1.0, min(1.0, (upper * upper + d_ * d_ - fore * fore) / (2 * upper * d_))))
+            cands = []
+            for sg in (1, -1):
+                ua_ = base_ + sg * al_
+                ex_, ey_ = limb_pts(S_[0], S_[1], ua_, upper)
+                cands.append((ey_ + abs(ex_) * 0.2 * REACH.get('out', 0), ua_, ex_, ey_))
+            _, ua, ex_, ey_ = max(cands)          # elbow bends down (natural grip)
+            fa = math.atan2(S_[0] + dx_ * d_ / max(1e-6, math.hypot(dx_, dy_)) - ex_, S_[1] + dy_ * d_ / max(1e-6, math.hypot(dx_, dy_)) - ey_)
         E_ = limb_pts(S_[0], S_[1], ua, upper)
         Wr = limb_pts(E_[0], E_[1], fa, fore)
         M_ = along(E_, Wr, 0.35)
@@ -1156,7 +1757,7 @@ def draw_person(ctx, P, O, x, y, h, facing='front', t=0.0, action='stand', expr=
                 # cuff band
                 chain(ctx, [cuff, along(E_, Wr, 0.95)], [limb_w * 0.95, limb_w * 0.9], shade(sleeve_c, 0.82), ow)
                 chain(ctx, [along(E_, Wr, 0.94), Wr], [limb_w * 0.62, limb_w * 0.6], skin, ow)
-            else:
+            elif O['sleeves'] != 'tank':
                 # natural T-shirt sleeve: round at the shoulder, straight open hem mid-upper-arm, slight flare
                 sl = along(S_, E_, 0.66 if fit == 'baggy' else 0.52)
                 dx_, dy_ = math.cos(ua), -math.sin(ua)
@@ -1179,10 +1780,32 @@ def draw_person(ctx, P, O, x, y, h, facing='front', t=0.0, action='stand', expr=
                 line(ctx, sl[0] - dx_ * w1 * 0.92, sl[1] - dy_ * w1 * 0.92, sl[0] + dx_ * w1 * 0.92, sl[1] + dy_ * w1 * 0.92,
                      max(0.8, ow * 0.6), shade(sleeve_c, 0.7), cap=cairo.LINE_CAP_BUTT)
         if O['watch'] and side == -1:
+            # big, readable watch (user rule 2026-12-06): strap across the wrist, chunky case, white face with hands
             wx, wy = along(E_, Wr, 0.9)
-            fill_ellipse(ctx, wx, wy, limb_w * 0.58, limb_w * 0.48, OUTLINE)
-            fill_ellipse(ctx, wx, wy, limb_w * 0.5, limb_w * 0.4, '#f2c14e')
-            fill_ellipse(ctx, wx, wy, limb_w * 0.3, limb_w * 0.25, '#e8f0ff')
+            _wc = O['watch'] if isinstance(O['watch'], str) and O['watch'].startswith('#') else '#f2c14e'
+            _dx, _dy = math.sin(fa), math.cos(fa)
+            line(ctx, wx - _dy * limb_w * 0.62, wy + _dx * limb_w * 0.62, wx + _dy * limb_w * 0.62, wy - _dx * limb_w * 0.62,
+                 limb_w * 0.62 + ow, OUTLINE, cap=cairo.LINE_CAP_BUTT)
+            line(ctx, wx - _dy * limb_w * 0.6, wy + _dx * limb_w * 0.6, wx + _dy * limb_w * 0.6, wy - _dx * limb_w * 0.6,
+                 limb_w * 0.62, shade(_wc, 0.8), cap=cairo.LINE_CAP_BUTT)
+            fill_ellipse(ctx, wx, wy, limb_w * 0.78 + ow, limb_w * 0.78 + ow, OUTLINE)
+            fill_ellipse(ctx, wx, wy, limb_w * 0.78, limb_w * 0.78, _wc)
+            fill_ellipse(ctx, wx, wy, limb_w * 0.52, limb_w * 0.52, '#f8fbff')
+            line(ctx, wx, wy, wx, wy - limb_w * 0.36, max(0.6, limb_w * 0.09), '#1b1b1b')
+            line(ctx, wx, wy, wx + limb_w * 0.26, wy, max(0.6, limb_w * 0.09), '#1b1b1b')
+            fill_ellipse(ctx, wx - limb_w * 0.3, wy - limb_w * 0.32, limb_w * 0.16, limb_w * 0.1, '#ffffff', 0.7)
+        if 'armband' in O.get('acc', ()) and side == 1 and not back:
+            # arm band on the upper arm (sports / tribal style band), colour from O['armband_c']
+            bx_, by_ = along(S_, E_, 0.8 if not long_sl else 0.62)
+            _dx, _dy = math.sin(ua), math.cos(ua)
+            _bc = O.get('armband_c', '#e63946')
+            _bw = limb_w * (1.5 if long_sl else 1.25)
+            line(ctx, bx_ - _dy * _bw * 0.5, by_ + _dx * _bw * 0.5, bx_ + _dy * _bw * 0.5, by_ - _dx * _bw * 0.5,
+                 limb_w * 0.95 + ow, OUTLINE, cap=cairo.LINE_CAP_BUTT)
+            line(ctx, bx_ - _dy * _bw * 0.48, by_ + _dx * _bw * 0.48, bx_ + _dy * _bw * 0.48, by_ - _dx * _bw * 0.48,
+                 limb_w * 0.95, _bc, cap=cairo.LINE_CAP_BUTT)
+            line(ctx, bx_ - _dy * _bw * 0.4, by_ + _dx * _bw * 0.4 - limb_w * 0.12, bx_ + _dy * _bw * 0.4, by_ - _dx * _bw * 0.4 - limb_w * 0.12,
+                 limb_w * 0.12, '#ffffff', 0.45)
         if O['gloves']:
             hx_, hy_ = limb_pts(Wr[0], Wr[1], fa, limb_w * 0.6)
             fill_ellipse(ctx, hx_, hy_, limb_w * 1.05 + ow, limb_w * 1.0 + ow, OUTLINE)
@@ -1190,8 +1813,8 @@ def draw_person(ctx, P, O, x, y, h, facing='front', t=0.0, action='stand', expr=
             fill_ellipse(ctx, hx_ - limb_w * 0.3, hy_ - limb_w * 0.3, limb_w * 0.35, limb_w * 0.25, '#ffffff', 0.35)
             chain(ctx, [Wr, along(Wr, (hx_, hy_), 0.4)], [limb_w * 0.9, limb_w * 0.9], '#ffffff', ow)
         else:
-            _g = 'open' if (action in ('hands_up', 'stumble', 'push', 'cheer', 'cheer_one', 'victory', 'waves', 'shrug') and abs(fa) > 1.3) else \
-                ('point' if action == 'point' and abs(fa) > 0.9 else ('fist' if action in ('guard', 'punch', 'fistbump') else 'relaxed'))
+            _g = 'open' if (action in ('hands_up', 'stumble', 'push', 'cheer', 'cheer_one', 'victory', 'waves', 'shrug', 'present', 'big_v') and abs(fa) > 1.3) else \
+                ('point' if action == 'point' and abs(fa) > 0.9 else ('fist' if action in ('guard', 'punch', 'fistbump', 'knock') else 'relaxed'))
             hx_, hy_ = draw_hand(ctx, Wr[0], Wr[1], fa, limb_w, skin, ow, side=side, gesture=_g)
         hand_pos[side] = (hx_, hy_)
 
@@ -1236,6 +1859,41 @@ def draw_person(ctx, P, O, x, y, h, facing='front', t=0.0, action='stand', expr=
                 yy = sh_y + j * 3.4 * u
                 poly(ctx, [(xx, yy - 1.8 * u), (xx + 1.8 * u, yy), (xx, yy + 1.8 * u), (xx - 1.8 * u, yy)], cols_[(i * 3 + j * 2) % len(cols_)], 0.95)
         ctx.restore()
+    if _tx.get('shirt') == 'camo':
+        ctx.save()
+        torso_path()
+        ctx.clip()
+        _r = random.Random(77)
+        for _ in range(60):
+            _cc = ('#3f4a2a', '#7a6a45', '#1f2416', '#5b6b3a')[_r.randrange(4)]
+            fill_ellipse(ctx, _r.uniform(-shw * 1.2, shw * 1.2), _r.uniform(sh_y - 4 * u, hip_y + 4 * u),
+                         _r.uniform(2.0, 4.2) * u, _r.uniform(1.4, 2.8) * u, _cc, 0.9)
+        ctx.restore()
+    if _tx.get('shirt') in ('flannel', 'plaid'):
+        # buffalo/pendleton-style plaid flannel, buttoned to the top
+        ctx.save()
+        torso_path()
+        ctx.clip()
+        dk = shade(O['shirt'], 0.55)
+        for i in range(-10, 11):
+            rect(ctx, i * 4.4 * u - 1.1 * u, sh_y - 6 * u, 2.2 * u, hip_y - sh_y + 10 * u, dk, 0.45)
+        for j in range(0, 14):
+            rect(ctx, -shw * 1.3, sh_y + j * 4.4 * u - 1.1 * u, shw * 2.6, 2.2 * u, dk, 0.45)
+        for i in range(-10, 11):
+            line(ctx, i * 4.4 * u + 2.2 * u, sh_y - 6 * u, i * 4.4 * u + 2.2 * u, hip_y + 4 * u, max(0.4, 0.22 * u), '#ffffff', 0.35)
+        ctx.restore()
+        if not back:
+            for j in range(5):
+                fill_ellipse(ctx, 0, sh_y + 3 * u + j * (hip_y - sh_y - 6 * u) / 4, 0.55 * u, 0.55 * u, '#f1f1f1')
+    if _tx.get('shirt') == 'vest' and not back:
+        # tactical vest over the tee: dark panels, straps, pouches
+        vc = O.get('vest', '#2b2d42')
+        for k in (-1, 1):
+            poly(ctx, [(k * shw * 0.3, sh_y - 1 * u), (k * shw * 0.95, sh_y + 2 * u), (k * hipw * 1.02, hip_y),
+                       (k * hipw * 0.12, hip_y), (k * shw * 0.12, sh_y + 10 * u)], vc)
+            rect(ctx, k * hipw * 0.55 - 2.6 * u, hip_y - 10 * u, 5.2 * u, 5 * u, shade(vc, 1.35))
+            line(ctx, k * shw * 0.95, sh_y + 6 * u, k * shw * 0.95, hip_y - 2 * u, 1.2 * u, '#111111', 0.8)
+        rect(ctx, -hipw, sh_y + 16 * u, hipw * 2, 1.6 * u, '#111111', 0.75)
     if _tx.get('shirt') == 'hoodie' and not back:
         _py = hip_y - 11 * u
         rrect(ctx, -shw * 0.55, _py, shw * 1.1, 8 * u, 2.5 * u)
@@ -1248,6 +1906,24 @@ def draw_person(ctx, P, O, x, y, h, facing='front', t=0.0, action='stand', expr=
             line(ctx, k * 2.0 * u, sh_y - 1 * u, k * 2.4 * u, sh_y + 9 * u, max(0.7, 0.45 * u), '#f1f1f1')
             fill_ellipse(ctx, k * 2.4 * u, sh_y + 9.4 * u, 0.6 * u, 0.6 * u, '#cfcfcf')
         rect(ctx, -hipw, hip_y - 2.5 * u, hipw * 2, 2.5 * u, shade(O['shirt'], 0.8))
+    if _tx.get('shirt') == 'barong' and not back:
+        # barong Tagalog: sheer cream fabric, embroidered panels down the chest, button placket
+        ctx.save()
+        torso_path()
+        ctx.clip()
+        emb = shade(O['shirt'], 0.78)
+        for k in (-1, 1):
+            x_ = k * shw * 0.32
+            line(ctx, x_ - k * 2 * u, sh_y + 2 * u, x_ - k * 2 * u, hip_y, max(0.5, 0.3 * u), emb, 0.9)
+            line(ctx, x_ + k * 2 * u, sh_y + 2 * u, x_ + k * 2 * u, hip_y, max(0.5, 0.3 * u), emb, 0.9)
+            j = sh_y + 4 * u
+            while j < hip_y - 2 * u:
+                ctx.move_to(x_, j); ctx.line_to(x_ + 1.4 * u, j + 1.4 * u); ctx.line_to(x_, j + 2.8 * u); ctx.line_to(x_ - 1.4 * u, j + 1.4 * u); ctx.close_path()
+                ctx.set_line_width(max(0.4, 0.25 * u)); col(ctx, emb, 0.9); ctx.stroke()
+                j += 4.2 * u
+        ctx.restore()
+        for jj in range(4):
+            fill_ellipse(ctx, 0, sh_y + 3 * u + jj * 4 * u, 0.5 * u, 0.5 * u, '#d9cdb0')
     if _tx.get('shirt') == 'satin' or _tx.get('dress') == 'satin':
         ctx.save()
         torso_path()
@@ -1411,6 +2087,28 @@ def draw_person(ctx, P, O, x, y, h, facing='front', t=0.0, action='stand', expr=
         ctx.rotate(-ua)
         fill_rrect(ctx, -5 * u, -2.2 * u, 10 * u, 4.4 * u, 1.2 * u, '#7a4520')
         ctx.restore()
+    if ex.get('gun'):
+        gside = ex['gun']
+        hx_, hy_ = hand_pos[gside]
+        fa = arms[3] if gside > 0 else arms[1]
+        ang = math.atan2(math.cos(fa), math.sin(fa))
+        ctx.save(); ctx.translate(hx_, hy_); ctx.rotate(ang)
+        dn = 1 if math.cos(ang) >= 0 else -1          # keep the grip pointing toward the floor
+        gm = GUN_COLOR.get('c', '#2b2d33')
+        ctx.scale(1.35, 1.35)
+        fill_rrect(ctx, -2.2 * u, -1.6 * u * dn - (0 if dn > 0 else 0), 11.5 * u, 3.0 * u, 0.6 * u, OUTLINE)
+        fill_rrect(ctx, -1.8 * u, -1.3 * u, 10.8 * u, 2.4 * u, 0.5 * u, gm)            # slide + barrel
+        rect(ctx, -1.2 * u, -1.2 * u, 9.6 * u, 0.6 * u, '#ffffff', 0.35)                 # chrome glint
+        ctx.save(); ctx.scale(1, dn)
+        poly(ctx, [(-1.6 * u, 0.9 * u), (2.2 * u, 0.9 * u), (1.4 * u, 6.2 * u), (-2.4 * u, 5.8 * u)], OUTLINE)
+        poly(ctx, [(-1.2 * u, 1.0 * u), (1.8 * u, 1.0 * u), (1.1 * u, 5.7 * u), (-2.0 * u, 5.4 * u)], GUN_COLOR.get('grip', '#5c3a21'))
+        ctx.arc(3.0 * u, 1.7 * u, 1.1 * u, 0, PI); ctx.set_line_width(0.5 * u); col(ctx, gm); ctx.stroke()
+        ctx.restore()
+        fill_ellipse(ctx, 0, 0, 1.9 * u, 1.9 * u, P.skin)                                  # fist wraps the grip
+        ctx.restore()
+    if prop and prop in PROP_DRAW:
+        pside = ex.get('hold') or ex.get('gun') or 1
+        PROP_DRAW[prop](ctx, hand_pos[pside][0], hand_pos[pside][1], u, t, pside, P)
     if ex.get('phone') or ex.get('phone1'):
         if ex.get('phone'):
             px_ = (hand_pos[-1][0] + hand_pos[1][0]) / 2
@@ -1476,40 +2174,72 @@ def draw_person(ctx, P, O, x, y, h, facing='front', t=0.0, action='stand', expr=
             sparkle(ctx, (k_ - 1) * R_ * 0.8, cyp - R_ * (0.2 + 0.5 * k_ % 2), (0.6 + 2.6 * math.sin(ph_ * PI)) * u, '#ffffff', 0.95)
     elif O['chain'] and not back:
         cc = '#f2c14e' if O['chain'] == 'gold' else '#d9dde3'
-        ctx.move_to(-nw * 1.3, sh_y - 2 * u)
-        ctx.curve_to(-nw * 1.4, sh_y + 8 * u, nw * 1.4, sh_y + 8 * u, nw * 1.3, sh_y - 2 * u)
-        ctx.set_line_width(1.0 * u)
-        col(ctx, cc)
-        ctx.set_dash([1.2 * u, 0.5 * u])
+        # big visible chain (user rule 2026-12-06): dark outline, thick links, a glint
+        ctx.move_to(-nw * 1.45, sh_y - 2 * u)
+        ctx.curve_to(-nw * 1.6, sh_y + 11 * u, nw * 1.6, sh_y + 11 * u, nw * 1.45, sh_y - 2 * u)
+        ctx.set_line_width(2.4 * u); col(ctx, OUTLINE, 0.9); ctx.stroke_preserve()
+        ctx.set_line_width(1.8 * u); col(ctx, cc)
+        ctx.set_dash([1.5 * u, 0.55 * u])
         ctx.stroke()
         ctx.set_dash([])
+        sparkle(ctx, nw * 0.7, sh_y + 6.5 * u, (0.8 + 0.8 * abs(math.sin(t * 2.5 + phase))) * u, '#ffffff', 0.9)
         if O['pendant']:
             pt = O['pendant']
-            psz = 4.2 * u
-            pw = max(text_w(ctx, pt, psz) + 3 * u, 9 * u)
-            fill_rrect(ctx, -pw / 2, sh_y + 6.5 * u, pw, 7 * u, 1.6 * u, cc)
-            rrect(ctx, -pw / 2, sh_y + 6.5 * u, pw, 7 * u, 1.6 * u)
+            psz = 5.2 * u
+            pw = max(text_w(ctx, pt, psz) + 3.5 * u, 11 * u)
+            fill_rrect(ctx, -pw / 2, sh_y + 8.5 * u, pw, 8.5 * u, 1.8 * u, cc)
+            rrect(ctx, -pw / 2, sh_y + 8.5 * u, pw, 8.5 * u, 1.8 * u)
             ctx.set_line_width(0.5 * u)
             col(ctx, shade(cc, 0.6))
             ctx.stroke()
             text(ctx, pt, 0, sh_y + 10 * u, psz, '#3a2a00')
             sparkle(ctx, pw / 2 - 0.5 * u, sh_y + 7 * u,
                     (1.2 + math.sin(t * 6 + phase) * 0.8) * u, '#ffffff', 0.9)
+    if 'crossbody' in O.get('acc', ()):
+        # crossbody bag strap: from one shoulder diagonally down to the opposite hip
+        sx0, sy0 = shw * 0.55, sh_y + 0.5 * u
+        sx1, sy1 = -shw * 0.75, hip_y - 1.0 * u
+        line(ctx, sx0, sy0, sx1, sy1, 3.4 * u + ow, OUTLINE)
+        line(ctx, sx0, sy0, sx1, sy1, 3.4 * u, '#1a1a1a')
+        fill_rrect(ctx, sx0 * 0.3 - 1.6 * u, sy0 + (sy1 - sy0) * 0.35 - 1.4 * u, 3.2 * u, 2.8 * u, 0.5 * u, '#9a9a9a')
+    if 'epaulette_captain' in O.get('acc', ()) and not back:
+        # captain shoulder boards: black board along each shoulder, 4 gold bars at the outer end, gold button inside
+        for sd in (-1, 1):
+            x0, x1 = sd * shw * 0.3, sd * shw * 1.02
+            bx, bw_ = min(x0, x1), abs(x1 - x0)
+            by_, bh_ = sh_y - 1.2 * u, 3.6 * u
+            fill_rrect(ctx, bx - ow * 0.5, by_ - ow * 0.5, bw_ + ow, bh_ + ow, 1.0 * u, OUTLINE)
+            fill_rrect(ctx, bx, by_, bw_, bh_, 0.9 * u, '#111111')
+            step = bw_ * 0.13
+            for k in range(4):
+                gx = x1 - sd * (bw_ * 0.12 + k * step)
+                rect(ctx, gx - bw_ * 0.035, by_ + 0.45 * u, bw_ * 0.07, bh_ - 0.9 * u, '#f2c14e')
+            fill_ellipse(ctx, x0 + sd * bw_ * 0.16, by_ + bh_ / 2, 0.8 * u, 0.8 * u, '#f2c14e')
+    if 'gold_buttons' in O.get('acc', ()) and not back:
+        for k in range(5):
+            yy = sh_y + 4 * u + k * (hip_y - sh_y - 7 * u) / 4
+            fill_ellipse(ctx, 0, yy, 0.9 * u, 0.9 * u, '#d4a017')
+            fill_ellipse(ctx, -0.25 * u, yy - 0.25 * u, 0.35 * u, 0.35 * u, '#fff3b0')
     if O['tag'] and O['trunks'] and not back:
         tsz = 2.6 * u
         text(ctx, O['tag'], 0, hip_y - 1.4 * u, tsz, '#111111')
     elif O['tag'] and not back:
         tg = O['tag']
-        tsz = 3.6 * u
-        tw_ = max(text_w(ctx, tg, tsz) + 3 * u, 10 * u)
+        _ts = TAG_SCALE
+        tsz = 3.6 * u * _ts
+        tw_ = max(text_w(ctx, tg, tsz) + 3 * u * _ts, 10 * u)
         tx = -shw * 0.55 - tw_ / 2 if True else 0
         tx = -tw_ / 2 + (-shw * 0.45 if O['chain'] else -shw * 0.35)
         ty = sh_y + 15 * u if O['chain'] else sh_y + 6 * u
         if O.get('bigchain'):            # keep the medallion clear: name tag goes to the waist
             tx, ty = -shw * 0.8 - tw_ / 2, hip_y - 4 * u
-        fill_rrect(ctx, tx, ty, tw_, 7 * u, 1 * u, '#ffffff')
-        rect(ctx, tx, ty, tw_, 2.2 * u, '#c1121f')
-        text(ctx, tg, tx + tw_ / 2, ty + 4.6 * u, tsz, '#111111')
+        if _ts > 1.0:                    # big readable tag: centred on the chest, under the chain
+            tx = -tw_ / 2
+            ty = sh_y + (15 if O['chain'] else 7) * u
+        fill_rrect(ctx, tx, ty, tw_, 7 * u * _ts, 1 * u, '#ffffff')
+        ctx.set_line_width(0.5 * u); col(ctx, '#111111'); rrect(ctx, tx, ty, tw_, 7 * u * _ts, 1 * u); ctx.stroke()
+        rect(ctx, tx, ty, tw_, 2.2 * u * _ts, '#c1121f')
+        text(ctx, tg, tx + tw_ / 2, ty + 4.6 * u * _ts, tsz, '#111111')
 
     # ---------------------------------------------------- uniform accessories
     _acc = O.get('acc', ())
@@ -1542,6 +2272,7 @@ def draw_person(ctx, P, O, x, y, h, facing='front', t=0.0, action='stand', expr=
             text(ctx, 'FBI', shw * 0.4, sh_y + 9 * u, 3.6 * u, '#ffd60a')
 
     # ---------------------------------------------------- head
+    draw_garments(ctx, O, P, u, sh_y, hip_y, shw, hipw, nw, ow, t, back, LF)
     hood_up = O.get('hood_up') and not O['shirtless']
     if hood_up:
         hc_ = O['jacket'] or O['shirt']
@@ -1550,6 +2281,19 @@ def draw_person(ctx, P, O, x, y, h, facing='front', t=0.0, action='stand', expr=
         poly(ctx, [(-head_rx * 1.3, head_cy + head_ry * 0.3), (head_rx * 1.3, head_cy + head_ry * 0.3),
                    (shw * 0.75, sh_y + 2 * u), (-shw * 0.75, sh_y + 2 * u)], hc_)
     draw_head(ctx, P, O, 0, head_cy, head_rx, head_ry, facing, t, expr, phase, gaze, talk)
+    if ex.get('think') and not back:
+        # thinking: knuckles resting under the chin, drawn over the big head so the gesture reads
+        _fo = {'front': 0.0, 'l': -1.0, 'r': 1.0}.get(facing, 0.0)
+        _sd = -1.0 if _fo < 0 else 1.0
+        _hx = _fo * head_rx * 0.3 + _sd * head_rx * 0.22
+        _hy = head_cy + head_ry * 0.93
+        _fx, _fy = _hx + _sd * head_rx * 0.3, _hy + head_ry * 0.55
+        try:
+            _sc = sleeve_c if long_sl and not O['shirtless'] else skin
+        except NameError:
+            _sc = P.skin
+        chain(ctx, [(_fx, _fy), along((_fx, _fy), (_hx, _hy), 0.5), (_hx, _hy)], [limb_w * 1.05, limb_w * 1.0, limb_w * 0.9], _sc, ow)
+        draw_hand(ctx, _hx, _hy, math.atan2(_hx - _fx, _hy - _fy), limb_w, P.skin, ow, side=_sd, gesture='fist')
     if ex.get('mic') and not back:
         # mic held just below the chin, grill pointed at the mouth
         _fo = {'front': 0.0, 'l': -0.28, 'r': 0.28}.get(facing, 0.0)
@@ -1726,13 +2470,15 @@ def draw_head(ctx, P, O, cx, cy, rx, ry, facing, t, expr, phase, gaze, talk):
             col(ctx, shade(hc, 2.4), 0.35)
             ctx.stroke()
         elif hair in ('short', 'fade', 'gray_short', 'cornrows', 'long', 'locs', 'braids_long',
-                      'afro', 'bun', 'ponytail', 'curly', 'waves', 'buzz', 'edgeup'):
+                      'afro', 'bun', 'ponytail', 'curly', 'waves', 'buzz', 'edgeup', 'jheri', 'waves_long',
+                      'sidepart', 'pixie', 'long_bangs'):
             ctx.save()
             ellipse(ctx, cx, cy - ry * 0.05, rx * 1.03, ry * 1.0)
             ctx.clip()
             hl = {'short': 0.42, 'fade': 0.42, 'gray_short': 0.45, 'cornrows': 0.5, 'long': 0.55,
                   'locs': 0.55, 'braids_long': 0.55, 'afro': 0.5, 'bun': 0.5, 'ponytail': 0.5,
-                  'curly': 0.5, 'waves': 0.42, 'buzz': 0.44, 'edgeup': 0.4}[hair]
+                  'curly': 0.5, 'waves': 0.42, 'buzz': 0.44, 'edgeup': 0.4, 'jheri': 0.5, 'waves_long': 0.6,
+                  'sidepart': 0.46, 'pixie': 0.5, 'long_bangs': 0.4}[hair]
             ctx.move_to(cx - rx * 1.2, cy - ry * 1.2)
             ctx.line_to(cx + rx * 1.2, cy - ry * 1.2)
             ctx.line_to(cx + rx * 1.2, cy - ry * 0.05)
@@ -1772,6 +2518,39 @@ def draw_head(ctx, P, O, cx, cy, rx, ry, facing, t, expr, phase, gaze, talk):
                     ctx.rectangle(cx + min(k * rx * 0.75, k * rx * 1.05), cy - ry * 0.7, rx * 0.3, ry * 0.7)
                     ctx.set_source(g)
                     ctx.fill()
+            if hair == 'sidepart':
+                # neat side part: part line on the left, combed swoop to the right with shine
+                px_ = cx - rx * 0.42 + fo * rx * 0.5
+                line(ctx, px_, cy - ry * 1.05, px_ + rx * 0.08, cy - ry * 0.5, 0.45 * u, shade(hc, 1.9), 0.5)
+                for j in range(3):
+                    ctx.move_to(px_ + rx * 0.12, cy - ry * (0.62 + j * 0.13))
+                    ctx.curve_to(cx + rx * 0.2, cy - ry * (0.8 + j * 0.1), cx + rx * 0.6, cy - ry * (0.7 + j * 0.08), cx + rx * 0.9, cy - ry * (0.35 + j * 0.1))
+                    ctx.set_line_width(0.5 * u)
+                    col(ctx, shade(hc, 1.8), 0.22)
+                    ctx.stroke()
+            if hair == 'pixie':
+                # short cropped cut with a soft side-swept fringe
+                ctx.move_to(cx - rx * 0.95, cy - ry * 0.35)
+                ctx.curve_to(cx - rx * 0.6, cy - ry * 0.75, cx + rx * 0.1, cy - ry * 0.55, cx + rx * 0.55 + fo * rx * 0.4, cy - ry * 0.3)
+                ctx.curve_to(cx + rx * 0.2, cy - ry * 0.6, cx - rx * 0.4, cy - ry * 0.95, cx - rx * 0.95, cy - ry * 0.7)
+                ctx.close_path()
+                col(ctx, hc)
+                ctx.fill()
+            if hair == 'long_bangs':
+                # full straight bangs across the forehead
+                ctx.move_to(cx - rx * 0.92, cy - ry * 0.1)
+                for k in range(9):
+                    xx_ = cx - rx * 0.92 + (k + 0.5) * rx * 1.84 / 9 + fo * rx * 0.3
+                    ctx.line_to(xx_, cy - ry * (0.28 + 0.06 * (k % 2)))
+                ctx.line_to(cx + rx * 0.92, cy - ry * 0.1)
+                ctx.line_to(cx + rx * 0.92, cy - ry * 0.8)
+                ctx.line_to(cx - rx * 0.92, cy - ry * 0.8)
+                ctx.close_path()
+                col(ctx, hc)
+                ctx.fill()
+                for k in range(8):
+                    xx_ = cx - rx * 0.8 + k * rx * 0.23 + fo * rx * 0.3
+                    line(ctx, xx_, cy - ry * 0.75, xx_ + rx * 0.03, cy - ry * 0.33, 0.3 * u, shade(hc, 1.5), 0.22)
             if hair == 'cornrows':
                 for i in range(-3, 4):
                     line(ctx, cx + i * rx * 0.22 + fo * rx * 0.5, cy - ry * 0.5,
@@ -1791,16 +2570,64 @@ def draw_head(ctx, P, O, cx, cy, rx, ry, facing, t, expr, phase, gaze, talk):
             if hair == 'curly':
                 for i in range(6):
                     fill_ellipse(ctx, cx - rx * 0.75 + i * rx * 0.3, cy - ry * 0.95, rx * 0.22, ry * 0.17, hc)
-            if hair in ('long', 'locs', 'braids_long'):
+            if hair == 'pixie':
                 for k in (-1, 1):
-                    rrect(ctx, cx + k * rx * 0.98 - rx * 0.22, cy - ry * 0.4, rx * 0.44, ry * 1.2, rx * 0.2)
+                    rrect(ctx, cx + k * rx * 0.93 - rx * 0.2, cy - ry * 0.55, rx * 0.4, ry * 0.85, rx * 0.18)
                     col(ctx, hc)
                     ctx.fill()
+            if hair in ('long', 'long_bangs', 'locs', 'braids_long'):
+                for k in (-1, 1):
+                    rrect(ctx, cx + k * rx * 0.98 - rx * 0.22, cy - ry * 0.4, rx * 0.44, ry * (2.3 if hair == 'long_bangs' else 1.2), rx * 0.2)
+                    col(ctx, hc)
+                    ctx.fill()
+            if hair == 'waves_long':
+                # long layered waves falling past the shoulders, with light streaks
+                for k in (-1, 1):
+                    ctx.move_to(cx + k * rx * 0.75, cy - ry * 0.6)
+                    ctx.curve_to(cx + k * rx * 1.45, cy - ry * 0.2, cx + k * rx * 1.25, cy + ry * 1.2, cx + k * rx * 1.6, cy + ry * 2.3)
+                    ctx.curve_to(cx + k * rx * 1.2, cy + ry * 2.45, cx + k * rx * 0.95, cy + ry * 2.2, cx + k * rx * 0.85, cy + ry * 1.9)
+                    ctx.curve_to(cx + k * rx * 0.95, cy + ry * 1.0, cx + k * rx * 0.7, cy + ry * 0.4, cx + k * rx * 0.88, cy - ry * 0.05)
+                    ctx.close_path()
+                    col(ctx, hc)
+                    ctx.fill_preserve()
+                    ctx.set_line_width(max(0.8, 0.45 * u))
+                    col(ctx, OUTLINE, 0.8)
+                    ctx.stroke()
+                    for j in range(3):
+                        ctx.move_to(cx + k * rx * (1.0 + j * 0.12), cy - ry * 0.1)
+                        ctx.curve_to(cx + k * rx * (1.3 + j * 0.1), cy + ry * 0.6, cx + k * rx * (1.0 + j * 0.12), cy + ry * 1.3,
+                                     cx + k * rx * (1.25 + j * 0.1), cy + ry * 2.1)
+                        ctx.set_line_width(max(0.6, 0.35 * u))
+                        col(ctx, shade(hc, 1.35), 0.7)
+                        ctx.stroke()
+            if hair == 'jheri':
+                # wet-look jheri curl: glossy ringlets hanging past the ears to the neck
+                for k in (-1, 1):
+                    for j in range(6):
+                        for m in range(2):
+                            fill_ellipse(ctx, cx + k * rx * (0.9 + m * 0.2), cy - ry * 0.45 + j * ry * 0.2,
+                                         rx * 0.19, ry * 0.12, hc)
+                    for j in range(5):
+                        fill_ellipse(ctx, cx + k * rx * 1.02, cy - ry * 0.42 + j * ry * 0.21, rx * 0.07, ry * 0.035, '#ffffff', 0.5)
+                for i in range(7):
+                    fill_ellipse(ctx, cx - rx * 0.85 + i * rx * 0.28, cy - ry * 0.95, rx * 0.2, ry * 0.15, hc)
+                for i in range(4):
+                    fill_ellipse(ctx, cx - rx * 0.5 + i * rx * 0.33, cy - ry * 0.98, rx * 0.06, ry * 0.03, '#ffffff', 0.55)
 
     # hats
     hat = O.get('hat') if O else None
     if hat:
-        kind, hcol = hat
+        kind, hcol = hat[0], hat[1]
+        kind = HAT_ALIAS.get(kind, kind)
+        _hw = max(0.8, rx * 0.035)
+
+        def _hout(a=0.9):           # outline the current path like the rest of the chibi art, keep the path
+            ctx.set_line_width(_hw); col(ctx, OUTLINE, a); ctx.stroke_preserve()
+        if kind == 'beanie_pom':
+            kind = 'beanie'
+            _pom = True
+        else:
+            _pom = False
         if kind == 'beanie':
             ctx.save()
             ctx.move_to(cx - rx * 1.05, cy - ry * 0.35)
@@ -1812,8 +2639,16 @@ def draw_head(ctx, P, O, cx, cy, rx, ry, facing, t, expr, phase, gaze, talk):
             for i in range(16):
                 xx = cx - rx * 1.0 + i * rx * 2.0 / 15
                 line(ctx, xx, cy - ry * 0.55, xx, cy - ry * 0.26, max(0.4, rx * 0.02), shade(hcol, 0.6), 0.6)
-                line(ctx, xx, cy - ry * 0.6, xx + rx * 0.05 * (1 if xx > cx else -1), cy - ry * 1.2, max(0.4, rx * 0.02), shade(hcol, 1.2), 0.35)
+                line(ctx, xx, cy - ry * 0.6, xx + rx * 0.05 * (1 if xx > cx else -1), cy - ry * (0.62 + 0.4 * (1 - ((xx - cx) / rx) ** 2)), max(0.4, rx * 0.02), shade(hcol, 1.2), 0.35)
             ctx.restore()
+            if _pom:
+                _pc = hat[2] if len(hat) > 2 else '#ffffff'
+                fill_ellipse(ctx, cx, cy - ry * 1.3, rx * 0.3 + _hw, rx * 0.3 + _hw, OUTLINE, 0.85)
+                fill_ellipse(ctx, cx, cy - ry * 1.3, rx * 0.3, rx * 0.3, _pc)
+                for a_ in range(10):
+                    an = a_ * 0.628
+                    line(ctx, cx + math.cos(an) * rx * 0.12, cy - ry * 1.3 + math.sin(an) * rx * 0.12,
+                         cx + math.cos(an) * rx * 0.28, cy - ry * 1.3 + math.sin(an) * rx * 0.28, max(0.5, rx * 0.025), shade(_pc, 0.8), 0.6)
         elif kind == 'police':
             # peaked police cap: crown, band, badge, black visor
             ctx.move_to(cx - rx * 1.05, cy - ry * 0.55)
@@ -1830,7 +2665,7 @@ def draw_head(ctx, P, O, cx, cy, rx, ry, facing, t, expr, phase, gaze, talk):
                 ellipse(ctx, cx + fo * rx * 0.9, cy - ry * 0.52, rx * (1.0 if fo == 0 else 0.85), ry * 0.13)
                 col(ctx, '#0a0a0a')
                 ctx.fill()
-        elif kind == 'cap':
+        elif kind in ('cap', 'cap_text'):
             ctx.move_to(cx - rx * 1.02, cy - ry * 0.4)
             ctx.curve_to(cx - rx * 1.02, cy - ry * 1.35, cx + rx * 1.02, cy - ry * 1.35, cx + rx * 1.02, cy - ry * 0.4)
             ctx.close_path()
@@ -1848,6 +2683,11 @@ def draw_head(ctx, P, O, cx, cy, rx, ry, facing, t, expr, phase, gaze, talk):
                 col(ctx, shade(hcol, 1.5), 0.6)
                 ctx.stroke()
             fill_ellipse(ctx, cx, cy - ry * 1.12, rx * 0.1, ry * 0.06, shade(hcol, 1.3))
+            if kind == 'cap_text' and not back and len(hat) > 2:
+                # lettered front panel, e.g. the old-english word on a plain black cap (no team logos)
+                _fs = rx * (0.42 if len(hat[2]) <= 4 else 2.3 / max(5, len(hat[2])))
+                text(ctx, hat[2], cx + fo * rx * 0.35, cy - ry * 0.8, _fs, hat[3] if len(hat) > 3 else '#ffffff',
+                     family=hat[4] if len(hat) > 4 else 'UnifrakturMaguntia')
         elif kind == 'bandana':
             ctx.move_to(cx - rx * 1.04, cy - ry * 0.3)
             ctx.curve_to(cx - rx * 1.04, cy - ry * 1.3, cx + rx * 1.04, cy - ry * 1.3, cx + rx * 1.04, cy - ry * 0.3)
@@ -1869,12 +2709,17 @@ def draw_head(ctx, P, O, cx, cy, rx, ry, facing, t, expr, phase, gaze, talk):
             col(ctx, OUTLINE)
             ctx.stroke()
             fill_ellipse(ctx, cx, cy - ry * 0.42, rx * 1.3, ry * 0.13, shade(hcol, 0.8))
+            ctx.save()
+            ctx.move_to(cx - rx * 1.12, cy - ry * 0.42)
+            ctx.curve_to(cx - rx * 1.15, cy - ry * 1.42, cx + rx * 1.15, cy - ry * 1.42, cx + rx * 1.12, cy - ry * 0.42)
+            ctx.close_path(); ctx.clip()
             for i in range(5):
                 ctx.move_to(cx - rx * 1.0, cy - ry * (0.55 + i * 0.16))
                 ctx.curve_to(cx - rx * 0.4, cy - ry * (0.6 + i * 0.16), cx + rx * 0.4, cy - ry * (0.6 + i * 0.16), cx + rx * 1.0, cy - ry * (0.55 + i * 0.16))
                 ctx.set_line_width(max(0.4, rx * 0.025))
                 col(ctx, shade(hcol, 1.25), 0.5)
                 ctx.stroke()
+            ctx.restore()
         elif kind == 'cap_back':
             ctx.move_to(cx - rx * 1.03, cy - ry * 0.4)
             ctx.curve_to(cx - rx * 1.03, cy - ry * 1.38, cx + rx * 1.03, cy - ry * 1.38, cx + rx * 1.03, cy - ry * 0.4)
@@ -1968,6 +2813,8 @@ def draw_head(ctx, P, O, cx, cy, rx, ry, facing, t, expr, phase, gaze, talk):
             fill_ellipse(ctx, cx, cy - ry * 0.55, rx * 1.55, ry * 0.2, hcol)
             fill_rrect(ctx, cx - rx * 0.85, cy - ry * 1.35, rx * 1.7, ry * 0.85, rx * 0.3, hcol)
             rect(ctx, cx - rx * 0.85, cy - ry * 0.75, rx * 1.7, ry * 0.15, shade(hcol, 0.6))
+        else:
+            draw_headgear(ctx, kind, hat, hcol, cx, cy, rx, ry, fo, back, t, phase, _hout, _hw)
 
     if back:
         return
@@ -2071,7 +2918,7 @@ def draw_head(ctx, P, O, cx, cy, rx, ry, facing, t, expr, phase, gaze, talk):
         ey, esx, erx = _face_ref_upper(ctx, P, O, cx, cy, rx, ry, fo, fx, t, e, phase, gaze, u, skin)
     # facial hair
     bc = P.beard_color
-    if P.facial in ('goatee', 'beard', 'mustache', 'gray_beard', 'stubble'):
+    if P.facial in ('goatee', 'beard', 'mustache', 'gray_beard', 'stubble', 'thin_mustache'):
         if P.facial in ('beard', 'gray_beard'):
             ctx.save()
             ctx.move_to(cx - rx * 0.86, cy + ry * 0.3)
@@ -2097,6 +2944,15 @@ def draw_head(ctx, P, O, cx, cy, rx, ry, facing, t, expr, phase, gaze, talk):
             ctx.set_line_width(1.0 * u)
             col(ctx, bc)
             ctx.stroke()
+        if P.facial == 'thin_mustache':
+            # thin pencil mustache with a faint chin shadow
+            if not _REF:
+                ctx.move_to(fx - rx * 0.27, cy + ry * 0.53)
+                ctx.curve_to(fx - rx * 0.16, cy + ry * 0.45, fx + rx * 0.16, cy + ry * 0.45, fx + rx * 0.27, cy + ry * 0.53)
+                ctx.set_line_width(0.5 * u)
+                col(ctx, bc, 0.85)
+                ctx.stroke()
+            fill_ellipse(ctx, fx, cy + ry * 0.93, rx * 0.12, ry * 0.05, bc, 0.35)
         if P.facial == 'goatee':
             ctx.move_to(fx - rx * 0.16, cy + ry * 0.88)
             ctx.curve_to(fx - rx * 0.14, cy + ry * 1.02, fx + rx * 0.14, cy + ry * 1.02, fx + rx * 0.16, cy + ry * 0.88)
@@ -2111,7 +2967,11 @@ def draw_head(ctx, P, O, cx, cy, rx, ry, facing, t, expr, phase, gaze, talk):
         mw = rx * 0.34
         lip = P.lips
         open_amt = 0
-        if e in ('shock',):
+        lv_ = LIP['fn'](P) if LIP['fn'] else None   # lip sync: real voice loudness drives the mouth
+        if lv_ is not None:
+            open_amt = 0.15 + 0.75 * lv_ if lv_ > 0.06 else 0
+            e = 'talk' if lv_ > 0.06 else ('neutral' if e in ('shock', 'cheer', 'talk', 'pain') else e)
+        elif e in ('shock',):
             open_amt = 0.9
         elif e == 'pain':
             open_amt = 0.45
@@ -2175,6 +3035,13 @@ def draw_head(ctx, P, O, cx, cy, rx, ry, facing, t, expr, phase, gaze, talk):
             ctx.stroke()
     else:
         _face_ref_mouth(ctx, P, cx, cy, rx, ry, fo, fx, t, e, phase, talk, u, skin)
+        if P.facial == 'thin_mustache':
+            # pencil mustache sits just above the ref mouth (drawn after it so the grin does not hide it)
+            ctx.move_to(fx - rx * 0.25, cy + ry * 0.5)
+            ctx.curve_to(fx - rx * 0.14, cy + ry * 0.42, fx + rx * 0.14, cy + ry * 0.42, fx + rx * 0.25, cy + ry * 0.5)
+            ctx.set_line_width(0.3 * u)
+            col(ctx, P.beard_color, 0.9)
+            ctx.stroke()
     acc = O.get('acc', ()) if O else ()
     if 'shades' in acc:
         for k in (-1, 1):
@@ -2185,8 +3052,10 @@ def draw_head(ctx, P, O, cx, cy, rx, ry, facing, t, expr, phase, gaze, talk):
             poly(ctx, [(exx - erx * 1.0, ey - ry * 0.16), (exx - erx * 0.5, ey - ry * 0.16), (exx - erx * 1.1, ey + ry * 0.12),
                        (exx - erx * 1.4, ey + ry * 0.12)], '#ffffff', 0.35)
         line(ctx, fx - esx + erx * 1.5, ey - ry * 0.08, fx + esx - erx * 1.5, ey - ry * 0.08, 0.9 * u, '#0d0d12')
-        for k in (-1, 1):
-            line(ctx, fx + k * (esx + erx * 1.5), ey - ry * 0.1, cx + k * rx * 0.98, ey - ry * 0.05, 0.8 * u, '#0d0d12')
+        for k in (-1, 1):       # temple arms back to the ears (thick enough to read on a phone)
+            ax0, ax1 = fx + k * (esx + erx * 1.5), cx + k * rx * 1.02
+            line(ctx, ax0, ey - ry * 0.1, ax1, ey - ry * 0.04, 1.5 * u, '#0d0d12')
+            line(ctx, ax1, ey - ry * 0.04, ax1 + k * 0.6 * u, ey + ry * 0.05, 1.3 * u, '#0d0d12')
     if 'cigar' in acc:
         mx_ = fx + rx * 0.3
         my_ = cy + ry * 0.7
@@ -2219,7 +3088,7 @@ def draw_head(ctx, P, O, cx, cy, rx, ry, facing, t, expr, phase, gaze, talk):
 def _face_ref_upper(ctx, P, O, cx, cy, rx, ry, fo, fx, t, e, phase, gaze, u, skin):
     INKD = '#1c1210'
     smile = e in ('happy', 'cheer', 'neutral', 'talk')
-    op = {'shock': 1.3, 'angry': 0.8, 'sad': 0.85, 'pain': 0.25, 'worried': 1.0, 'serious': 0.92}.get(e, 0.88 if smile else 1.0)
+    op = {'shock': 1.35, 'angry': 0.6, 'sad': 0.78, 'pain': 0.25, 'worried': 1.08, 'serious': 0.85}.get(e, 0.88 if smile else 1.0)
     bl = (t * 0.33 + phase * 0.37) % 1.0
     if bl < 0.045:
         op *= 0.08
@@ -2267,8 +3136,8 @@ def _face_ref_upper(ctx, P, O, cx, cy, rx, ry, fo, fx, t, e, phase, gaze, u, ski
             ctx.curve_to(exx - k * erx * 0.1, ey + ery * 2.0 + ry * 0.04, exx + k * erx * 0.5, ey + ery * 1.8 + ry * 0.04, o_, ey + ery * 1.1 + ry * 0.03)
             ctx.set_line_width(0.35 * u); col(ctx, shade(skin, 0.7), 0.7); ctx.stroke()
         # solid tapered brow
-        tilt = {'angry': 0.07, 'serious': 0.03, 'sad': -0.06, 'worried': -0.06, 'shock': -0.02, 'pain': -0.05}.get(e, 0.0)
-        by = ey - ry * (0.24 + (0.05 if e == 'shock' else 0.0))
+        tilt = {'angry': 0.17, 'serious': 0.06, 'sad': -0.13, 'worried': -0.14, 'shock': -0.04, 'pain': -0.1}.get(e, 0.0)
+        by = ey - ry * (0.24 + {'shock': 0.09, 'worried': 0.04, 'angry': -0.035, 'serious': -0.01}.get(e, 0.0))
         bi_x, bo_x = exx - k * erx * 1.05, exx + k * erx * 1.25
         bi_y, bo_y = by + tilt * ry, by + ry * 0.02 - tilt * ry * 0.3
         th = ry * 0.042 * P.brow
@@ -2284,12 +3153,22 @@ def _face_ref_upper(ctx, P, O, cx, cy, rx, ry, fo, fx, t, e, phase, gaze, u, ski
                 a0 = (1.25 + j * 0.18) * PI if k < 0 else (1.75 - j * 0.18) * PI
                 px_ = o_ - k * erx * (0.05 + j * 0.25); py_ = ey - ery * (0.3 + j * 0.7)
                 line(ctx, px_, py_, px_ + k * 1.1 * u, py_ - 1.0 * u, 0.45 * u, INKD)
+    if e in ('angry', 'pain', 'worried'):     # furrow lines between the brows
+        for k in (-1, 1):
+            bx_ = fx + k * rx * 0.07
+            line(ctx, bx_, ey - ry * 0.23, bx_ + k * rx * 0.02, ey - ry * 0.13, 0.4 * u, shade(skin, 0.55), 0.8)
     if P.glasses:
+        _gc = P.glasses if isinstance(P.glasses, str) and P.glasses.startswith('#') else '#1b1b1b'
         for k in (-1, 1):
             exx = fx + k * esx
+            fill_rrect(ctx, exx - erx * 1.45, ey - ry * 0.15, erx * 2.9, ry * 0.3, 1.4 * u, '#dff3ff', 0.18)   # lens tint
             rrect(ctx, exx - erx * 1.45, ey - ry * 0.15, erx * 2.9, ry * 0.3, 1.4 * u)
-            ctx.set_line_width(0.75 * u); col(ctx, '#1b1b1b'); ctx.stroke()
-        line(ctx, fx - esx + erx * 1.45, ey - ry * 0.02, fx + esx - erx * 1.45, ey - ry * 0.02, 0.6 * u, '#1b1b1b')
+            ctx.set_line_width(1.0 * u); col(ctx, _gc); ctx.stroke()
+            # temple arm from the outer frame corner back to the ear, with the hook
+            ax0, ax1 = exx + k * erx * 1.45, cx + k * rx * 1.02
+            line(ctx, ax0, ey - ry * 0.1, ax1, ey - ry * 0.05, 1.1 * u, _gc)
+            line(ctx, ax1, ey - ry * 0.05, ax1 + k * 0.5 * u, ey + ry * 0.04, 1.0 * u, _gc)
+        line(ctx, fx - esx + erx * 1.45, ey - ry * 0.02, fx + esx - erx * 1.45, ey - ry * 0.02, 0.85 * u, _gc)
     # line-drawn nose: one bridge line + soft wings + base
     nx = fx + fo * rx * 0.28; ny = cy + ry * 0.36
     NW = getattr(P, 'nose_w', 1.0); BR = getattr(P, 'bridge', 1.0)
@@ -2318,7 +3197,7 @@ def _face_ref_mouth(ctx, P, cx, cy, rx, ry, fo, fx, t, e, phase, talk, u, skin):
     my = cy + ry * 0.66
     LF = getattr(P, 'lip_full', 1.0)
     smile = e in ('happy', 'cheer', 'neutral', 'talk')
-    if e == 'shock':
+    if e == 'shock' and lv is None:
         fill_ellipse(ctx, fx, my + ry * 0.05, rx * 0.17, ry * 0.13, '#4a1414')
         rect(ctx, fx - rx * 0.12, my - ry * 0.07, rx * 0.24, ry * 0.05, '#ffffff')
         ellipse(ctx, fx, my + ry * 0.05, rx * 0.17, ry * 0.13); ctx.set_line_width(1.1 * u); col(ctx, shade(lip, 0.8)); ctx.stroke()
@@ -2331,6 +3210,9 @@ def _face_ref_mouth(ctx, P, cx, cy, rx, ry, fo, fx, t, e, phase, talk, u, skin):
         if talk:
             open_ = 0.11 + 0.1 * abs(math.sin(t * 11 + phase))
         lift = ry * 0.05      # corners up
+        if not smile and e != 'cheer':     # talking while angry / sad / serious: flat or down-turned corners, no grin
+            lift = {'angry': -0.05, 'sad': -0.06, 'pain': -0.05, 'worried': -0.05}.get(e, -0.02) * ry
+            mw *= 0.7
         top_y = my - ry * 0.035
         def mouth_path():
             ctx.new_path()
@@ -2339,7 +3221,7 @@ def _face_ref_mouth(ctx, P, cx, cy, rx, ry, fo, fx, t, e, phase, talk, u, skin):
             ctx.curve_to(fx + mw * 0.75, my + ry * open_ * 0.9, fx - mw * 0.75, my + ry * open_ * 0.9, fx - mw, top_y - lift)
             ctx.close_path()
         # smile lines from the nose wings to just outside the mouth corners
-        for k in (-1, 1):
+        for k in ((-1, 1) if (smile or e == 'cheer') else ()):
             ctx.move_to(fx + k * rx * 0.27, cy + ry * 0.36)
             ctx.curve_to(fx + k * (mw + rx * 0.12), cy + ry * 0.44, fx + k * (mw + rx * 0.12), my - ry * 0.02, fx + k * (mw + rx * 0.06), my + ry * 0.05)
             ctx.set_line_width(0.32 * u); col(ctx, shade(skin, 0.66), 0.5); ctx.stroke()
@@ -2377,11 +3259,14 @@ def _face_ref_mouth(ctx, P, cx, cy, rx, ry, fo, fx, t, e, phase, talk, u, skin):
         ctx.set_line_width(0.4 * u); col(ctx, shade(skin, 0.7), 0.6); ctx.stroke()
         # blush
         for k in (-1, 1):
-            fill_ellipse(ctx, fx + k * rx * 0.56, cy + ry * 0.4, rx * 0.17, ry * 0.075, '#e0786c', 0.2)
+            fill_ellipse(ctx, fx + k * rx * 0.56, cy + ry * 0.4, rx * 0.17 * (1 + 2 * (STYLE.get('blush', 0.2) - 0.2)), ry * 0.075 * (1 + 2 * (STYLE.get('blush', 0.2) - 0.2)), '#ff8fa3', STYLE.get('blush', 0.2))
         return
+    if STYLE.get('blush', 0.2) > 0.2:
+        for k in (-1, 1):
+            fill_ellipse(ctx, fx + k * rx * 0.56, cy + ry * 0.4, rx * 0.2, ry * 0.09, '#ff8fa3', STYLE.get('blush', 0.2) * 0.8)
     # closed mouth (serious / sad / angry / worried / pain)
     mw = rx * 0.26 * (0.9 + 0.1 * LF)
-    c = {'sad': -0.05, 'worried': -0.035, 'angry': -0.03, 'serious': -0.012, 'pain': -0.04}.get(e, 0.0)
+    c = {'sad': -0.08, 'worried': -0.06, 'angry': -0.07, 'serious': -0.025, 'pain': -0.06}.get(e, 0.0)
     ctx.new_path()
     ctx.move_to(fx - mw, my + (-c) * ry * 0.0 - c * ry * 0.5)
     ctx.curve_to(fx - mw * 0.4, my - ry * 0.055, fx - mw * 0.1, my - ry * 0.06, fx, my - ry * 0.04)
@@ -2542,8 +3427,10 @@ THEME = dict(gold='#f2c14e', red='#c1121f', black='#0b0b0b', white='#fdf0d5')
 MARQUEE_COLORS = ['#ff3d8b', '#3ae0ff', '#ffd60a', '#06d6a0', '#ff7a1a', '#c77dff', '#ffffff', '#ff4d4d']
 
 
-def marquee(ctx, w, h, inset, size, t=0.0, speed=90.0, word='gangstashorts', sep='  •  ', inset_y=None):
+def marquee(ctx, w, h, inset, size, t=0.0, speed=90.0, word=None, sep='  •  ', inset_y=None):
     """Draw `word` repeating around a rectangle (clockwise), each letter a different color."""
+    if word is None:
+        word = os.environ.get('BRAND', 'gangstashorts')
     iy = inset if inset_y is None else inset_y
     x0, y0, x1, y1 = inset, iy, w - inset, h - iy
     per = 2 * (x1 - x0) + 2 * (y1 - y0)
@@ -2558,7 +3445,7 @@ def marquee(ctx, w, h, inset, size, t=0.0, speed=90.0, word='gangstashorts', sep
     for r in range(reps):
         for i, ch in enumerate(unit):
             a = adv[i] * scale
-            sp = (pos + (r * ulen + sum(adv[:i])) * scale) % per
+            sp = (pos + (r * ulen + sum(adv[:i]) + adv[i] / 2) * scale) % per
             if sp < x1 - x0:
                 px, py, ang = x0 + sp, y0, 0
             elif sp < (x1 - x0) + (y1 - y0):
@@ -2853,6 +3740,7 @@ _draw_person_flat = draw_person
 
 
 def draw_person(ctx, P, O, x, y, h, facing='front', t=0.0, action='stand', expr='neutral', **kw):
+    h = h * getattr(P, 'height', 1.0)
     if not STYLE['shade']:
         return _draw_person_flat(ctx, P, O, x, y, h, facing, t, action, expr, **kw)
     k = h / 450.0

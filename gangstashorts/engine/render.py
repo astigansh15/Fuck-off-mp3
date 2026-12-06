@@ -38,7 +38,7 @@ def frame(ctx, sl, t, subs=True):
     d25 = getattr(SC, 'STYLE_25D', False) or os.environ.get('STYLE_25D') == '1'
     if d25:
         import engine as _E
-        _E.STYLE['head'] = float(os.environ.get('HEAD', 2.45)); _E.STYLE['eye'] = 1.28; _E.STYLE['legs'] = float(os.environ.get('LEGS', 0.62)); _E.STYLE['norm'] = float(os.environ.get('NORM', 0.93)); _E.STYLE['shade'] = True; _E.STYLE['face'] = os.environ.get('FACE', 'ref')
+        _E.STYLE['head'] = float(os.environ.get('HEAD', 2.45)); _E.STYLE['eye'] = float(os.environ.get('EYE', 1.28)); _E.STYLE['blush'] = float(os.environ.get('BLUSH', 0.2)); _E.STYLE['legs'] = float(os.environ.get('LEGS', 0.62)); _E.STYLE['norm'] = float(os.environ.get('NORM', 0.93)); _E.STYLE['shade'] = True; _E.STYLE['face'] = os.environ.get('FACE', 'ref')
         dur = max(0.1, sl['end'] - sl['start'])
         pp = ease(clamp(t / dur))
         idx = SC.SLIDES.index(sl)
