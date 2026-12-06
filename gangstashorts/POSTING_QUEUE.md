@@ -95,3 +95,4 @@ TikTok trending sounds can't be added by posting tools; send a single video to t
 - Failed FB retried: 50 Cent beefs (Dec 5 14:00Z), Drake vs Kendrick (Dec 5 19:00Z), Empire vs California (Dec 5 23:00Z), Wu slang (Dec 6 06:00Z).
 - Murder Mystery YouTube 1-3 failed with YouTube's upload limit; retry after 12:03Z Dec 5.
 - 2026-12-05 12:15Z: YouTube still limited until 18:53Z. Murder Mystery YouTube 1-3 re-drafted (public, cat 10, publishAt Dec 11 03:00Z / Dec 11 21:00Z / Dec 12 03:00Z, allowDeferral) and published; vidIQ holds them and uploads automatically after 18:53Z. New YT pubs: 65c7383e / 4b8f17b3 / cce5c0d0.
+- ANDINGTV Pampanga (tugak, 58.9s): posted to ANDINGTV FB 2026-12-06 ~18:40Z, vidIQ post 7ffe9676, LIVE https://www.facebook.com/reel/2242024093398527 (user said 'post it' + 'Yes')
