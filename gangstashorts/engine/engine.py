@@ -4242,7 +4242,9 @@ TITLE_Y = {'y': 150}
 def title_bar(ctx, s, t, y=None, appear=0.0):
     y = TITLE_Y['y'] if y is None else y
     p = ease_out_back(clamp((t - appear) / 0.5))
-    sz = fit_size(ctx, s, 760, 58)
+    # ANDINGTV has a thick animated name frame: keep the title pill inside it (user 2026-12-06: 'you cut the writing')
+    _mw = 560 if os.environ.get('BRAND', '').upper() == 'ANDINGTV' else 760
+    sz = fit_size(ctx, s, _mw, 58)
     tw = text_w(ctx, s, sz) + 90
     ctx.save()
     ctx.translate(W / 2, y)

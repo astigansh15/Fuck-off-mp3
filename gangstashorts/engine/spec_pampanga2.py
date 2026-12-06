@@ -1,4 +1,4 @@
-# ANDINGTV TOP 4 - "Kakaibang Trivia sa Pampanga" (retention cut: frog hook first, countdown #4->#1, ~60s)
+# ANDINGTV (no countdown, no 'top'/'number': alam n'yo ba / at eto pa / pero ang pinakagrabe) - "Kakaibang Trivia sa Pampanga" (retention cut: frog hook first, countdown #4->#1, ~60s)
 # Duo episode: SIR VINCENT (seaman from Pampanga, Kapampangan only) says it FIRST in Kapampangan, then ANDING follows
 # in Tagalog (Batangas). Vincent calls Anding "Sir Andrew"; Anding calls him "Sir Vincent".
 # Facts: sisig popularized in Angeles City by Lucia "Aling Lucing" Cunanan (1970s) from pig heads/ears once thrown
@@ -204,21 +204,17 @@ def _vb_food(ctx, t):
 _FOOD = (vb_card(_vb_food, ['#d8f3dc', '#95d5b2', '#2d6a4f'], title='PALAKANG MAY PALAMAN?!', tc='#9d0208',
                  caption='CULINARY CAPITAL NG PILIPINAS', cc='#1b4332'), 'BUTETE AT CAMARU')
 VISION = {
-    3: (vb_card(lambda ctx, t: (_rays(ctx, 540, VBY0 + 230, 18, 500, '#ffffff', 0.1, t), _sizzle(ctx, 540, VBY0 + 270, 1.15, t)),
-                ['#ffb703', '#fb8500', '#9d0208'], title='#4 SISIG: GALING ANGELES', tc='#ffffff',
-                caption='DATING TINATAPON, NGAYON SIKAT!'), '#4 SISIG'),
-    5: (vb_card(lambda ctx, t: (_parol(ctx, 540, VBY0 + 230, 150, t, ['#ff006e', '#ffbe0b', '#3a86ff', '#06d6a0']), sparkles(ctx, t)),
-                ['#03045e', '#240046', '#3c096c'], title='#3 GIANT LANTERN', tc='#ffd166',
-                caption='CHRISTMAS CAPITAL NG PILIPINAS', cc='#3c096c'), '#3 PAROL'),
-    7: (vb_card(lambda ctx, t: _church(ctx, 540, VBY1 - 20, 0.45, t, buried=0.5),
-                ['#90e0ef', '#caf0f8', '#e0fbfc'], title='#2 NABAON SA LAHAR', tc='#03045e',
-                caption='SAN GUILLERMO CHURCH, BACOLOR', cc='#03045e'), '#2 BACOLOR'),
-    9: (_FOOD[0], '#1 BUTETE'),
+    2: (vb_card(lambda ctx, t: (_rays(ctx, 540, VBY0 + 230, 18, 500, '#ffffff', 0.1, t), _sizzle(ctx, 540, VBY0 + 270, 1.15, t)),
+                ['#ffb703', '#fb8500', '#9d0208'], title='SISIG: GALING ANGELES', tc='#ffffff',
+                caption='DATING TINATAPON, NGAYON SIKAT!'), 'SISIG'),
+    4: (vb_card(lambda ctx, t: _church(ctx, 540, VBY1 - 20, 0.45, t, buried=0.5),
+                ['#90e0ef', '#caf0f8', '#e0fbfc'], title='NABAON SA LAHAR', tc='#03045e',
+                caption='SAN GUILLERMO CHURCH, BACOLOR', cc='#03045e'), 'BACOLOR'),
+    6: (_FOOD[0], 'BUTETE'),
 }
 VSPAN = {}
-OPEN_LOOP = {1: ('ANG #1, NAKAKAGULAT!', 860), 5: ('2 PA ANG NATITIRA...', 860), 7: ('SUSUNOD: ANG #1!', 860)}
-SLANG = {0: ('MAYAP A ABAK', '= magandang umaga', 'KAPAMPANGAN'), 2: ('BALU MU?', '= alam mo ba?', 'KAPAMPANGAN'),
-         4: ('MALAGU', '= maganda', 'KAPAMPANGAN'), 10: ('MANGAN TAMU', '= kain tayo', 'KAPAMPANGAN')}
+OPEN_LOOP = {0: ('ABANGAN ANG HULI!', 860), 2: ('MAY MAS GRABE PA...', 860), 4: ('SUSUNOD: PINAKAGRABE!', 860)}
+SLANG = {0: ('MAYAP A ABAK', '= magandang umaga', 'KAPAMPANGAN'), 1: ('BALU MU?', '= alam mo ba?', 'KAPAMPANGAN'), 7: ('MANGAN TAMU', '= kain tayo', 'KAPAMPANGAN')}
 
 
 def _p_none(ctx, t, tg):
@@ -227,17 +223,16 @@ def _p_none(ctx, t, tg):
 
 _D = ['VINCENT', 'ANDING']
 GROUPS = [
-    dict(lines=[0, 1], **stage(_D), bg='pampanga_town', hand=(), ex='happy', props=_p_none, title='TOP 4 TRIVIA: PAMPANGA'),
-    dict(lines=[2, 3], **stage(_D), bg='sisig_stall', hand=('point',), ex='shock', props=_p_none, title='#4 ANG SISIG'),
-    dict(lines=[4, 5], **stage(_D), bg='lantern_night', hand=('point',), ex='happy', props=_p_none, title='#3 GIANT LANTERNS'),
-    dict(lines=[6, 7], **stage(_D), bg='bacolor', hand=('point',), ex='shock', props=_p_none, title='#2 NABAONG SIMBAHAN'),
-    dict(lines=[8, 9], **stage(_D), bg='carinderia', hand=('point',), ex='shock', props=_p_none, title='#1 BUTETE AT CAMARU'),
-    dict(lines=[10, 11], **stage(_D), bg='pampanga_sunset', hand=('point',), ex='happy', props=_p_none, title='KAKAYANIN MO BA?'),
+    dict(lines=[0], **stage(_D), bg='pampanga_town', hand=(), ex='happy', props=_p_none, title='KAKAIBANG PAMPANGA'),
+    dict(lines=[1, 2], **stage(_D), bg='sisig_stall', hand=('point',), ex='shock', props=_p_none, title='ALAM N\'YO BA? SISIG'),
+    dict(lines=[3, 4], **stage(_D), bg='bacolor', hand=('point',), ex='shock', props=_p_none, title='AT ETO PA: SIMBAHAN'),
+    dict(lines=[5, 6], **stage(_D), bg='carinderia', hand=('point',), ex='shock', props=_p_none, title='PINAKAGRABE: BUTETE'),
+    dict(lines=[7, 8], **stage(_D), bg='pampanga_sunset', hand=('point',), ex='happy', props=_p_none, title='KAKAYANIN MO BA?'),
 ]
-LISTEN, ADDR = auto_social(GROUPS, {0: 'happy', 1: 'smirk', 3: 'shock', 7: 'shock', 9: 'shock', 10: 'happy', 11: 'smirk'})
+LISTEN, ADDR = auto_social(GROUPS, {0: 'happy', 1: 'smirk', 2: 'shock', 4: 'shock', 6: 'shock', 7: 'happy', 8: 'smirk'})
 HOOK = dict(bg='carinderia', people=[('VINCENT', 360, 1670, H_FRONT, 'r', 'smirk'), ('ANDING', 760, 1670, H_FRONT, 'l', 'shock')],
             props=_p_none, vision=_FOOD, vx=540,
-            promise=('PALAKANG MAY PALAMAN?!', 'TOP 4 KAKAIBANG TRIVIA'), rewind='SA PAMPANGA LANG \'YAN...', title='KINAKAIN \'TO?!')
+            promise=('PALAKANG MAY PALAMAN?!', 'KAKAIBANG TRIVIA SA PAMPANGA'), rewind='SA PAMPANGA LANG \'YAN...', title='KINAKAIN \'TO?!')
 OUTRO = dict(cta='BUTETE?', cta_sub='kakayanin mo ba? i-comment mo!', banner='SALAMAT SA PANONOOD', title='WAKAS', comment='COMMENT', on='sa')
 
 
@@ -267,4 +262,4 @@ def _hp_betute(ctx, x, y, u, t, side, P):
 
 _big = lambda f: (lambda c, x, y, u, t, s, P: f(c, x, y, u * 1.5, t, s, P))
 E.PROP_DRAW.update(pp_sisig=_big(_hp_sisig), pp_parol=_big(_hp_parol), pp_betute=_big(_hp_betute))
-HANDOFF = {3: ('VINCENT', 'pp_sisig', 0.25), 5: ('VINCENT', 'pp_parol', 0.25), 9: ('VINCENT', 'pp_betute', 0.3)}
+HANDOFF = {2: ('VINCENT', 'pp_sisig', 0.25), 6: ('VINCENT', 'pp_betute', 0.3)}

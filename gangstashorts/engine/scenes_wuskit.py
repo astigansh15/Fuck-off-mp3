@@ -723,10 +723,10 @@ def make_group(gi, G):
                 _gk = gesture_at(li, _frac)
                 if _gk == 'think':
                     act = 'think'
-                elif _gk == 'big':
-                    act, face = 'big_v', 'front'
+                elif _gk == 'big':          # gestures never snap the head around (user 2026-12-06: facing changed too fast)
+                    act = 'big_v'
                 elif _gk == 'present':
-                    act, face = 'present', ('r' if x < W / 2 else 'l')
+                    act = 'present'
                 elif _gk == 'shrug':
                     act = 'shrug'
                 elif _gk == 'hips':
