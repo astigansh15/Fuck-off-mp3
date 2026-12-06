@@ -3568,8 +3568,9 @@ def _face_ref_mouth(ctx, P, cx, cy, rx, ry, fo, fx, t, e, phase, talk, u, skin):
 # ---------------------------------------------------------------- crowd helper
 def crowd_person(rng):
     skin = rng.choice(SKIN_TONES)
-    hair = rng.choice(['short', 'fade', 'bald', 'long', 'curly', 'afro', 'bun', 'ponytail', 'cornrows', 'waves', 'locs'])
-    female = hair in ('long', 'bun', 'ponytail') or (hair in ('curly', 'afro', 'locs') and rng.random() < 0.5)
+    # all hairstyles (user 2026-12-06): men's and women's lists, unisex styles either way
+    female = rng.random() < 0.5
+    hair = rng.choice(CROWD_HAIR_F if female else CROWD_HAIR_M)
     P = Person(skin, hair, rng.choice(HAIR_COLORS[:5]), female=female,
                facial=(None if female else rng.choice([None, None, 'goatee', 'mustache', 'stubble', 'beard'])),
                build=rng.uniform(0.95, 1.2))
@@ -3579,10 +3580,8 @@ def crowd_person(rng):
                shoes=rng.choice(['#e63946', '#ffffff', '#ffb703', '#06d6a0', '#118ab2', '#111111']),
                jacket=jac, sleeves=rng.choice(['short', 'long']),
                hat=rng.choice([None, None, None, ('cap', rng.choice(['#e63946', '#111111', '#1d3557'])),
-                               ('beanie', rng.choice(['#ffb703', '#2a9d8f']))]) if not female else None,
+                               ('beanie', rng.choice(['#ffb703', '#2a9d8f']))]),
                chain=rng.choice([None, None, 'gold']))
-    if P.hair == 'long':
-        P.hair = 'long_sidepart'
     O['tex'] = {}
     if rng.random() < 0.55:
         O['tex']['pants'] = 'denim'
@@ -3592,7 +3591,24 @@ def crowd_person(rng):
             O['hood_up'] = True
     if O['hat'] and O['hat'][0] == 'cap':
         O['hat'] = (rng.choice(['cap', 'cap_back', 'cap_tilt']), O['hat'][1])
+    if rng.random() < 0.3:                      # wider headgear + footwear variety
+        O['hat'] = (rng.choice(CROWD_HATS), rng.choice(['#e63946', '#1d3557', '#f2c14e', '#2a9d8f', '#6a4c93', '#ffffff', '#111111']))
+    O['footwear'] = rng.choice(['sneakers', 'sneakers', 'sneakers', 'sandals', 'flipflops', 'leather', 'boots_leather'])
+    if rng.random() < 0.45:                     # pastel crowd members
+        import pastels as _PS
+        O = _PS.pastel_outfit(O, str(rng.random()))
     return P, O
+
+
+CROWD_HAIR_M = ['short', 'fade', 'bald', 'buzz', 'edgeup', 'waves', 'cornrows', 'curly', 'afro', 'locs', 'sidepart', 'crew_cut',
+                'caesar', 'undercut', 'pompadour', 'quiff', 'faux_hawk', 'slick_back', 'curtains', 'spiky', 'twists', 'flat_top',
+                'high_top', 'curly_top', 'comb_over', 'man_bun', 'top_knot', 'mullet', 'locs_up', 'wolf_cut', 'receding']
+CROWD_HAIR_F = ['long_sidepart', 'long_bangs', 'waves_long', 'bun', 'ponytail', 'pixie', 'curly', 'afro', 'braids_long', 'locs',
+                'bob', 'bob_bangs', 'wavy_bob', 'lob', 'long_middle', 'half_up', 'hime', 'shag', 'curly_long', 'pigtails',
+                'two_braids', 'side_braid', 'high_ponytail', 'space_buns', 'afro_puffs', 'bantu_knots', 'messy_bun',
+                'finger_waves', 'curtain_bangs_long']
+CROWD_HATS = ['cap', 'trucker', 'visor', 'beanie', 'beanie_pom', 'beret', 'bucket', 'fedora', 'kangol', 'flatcap', 'cowboy',
+              'sunhat', 'salakot', 'headband', 'bandana', 'headwrap']
 
 
 # ---------------------------------------------------------------- cars

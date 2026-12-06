@@ -502,6 +502,9 @@ def floor_x(x_m, y):
 # ---------- wardrobe by weather / place (user rule 2026-12-06) ----------
 # G['wardrobe'] = 'beach' | 'hot' | 'rain' | 'cold' | 'formal' | 'none'; else from the weather or the set name.
 _WARD_CACHE = {}
+# who may be recoloured: the user, his wife and friends (outfits only) + fictional characters. Real public figures and
+# real artists keep their researched looks; uniforms never change. A spec adds new fictional names via PASTEL_CAST.
+PASTEL_OK = {'ANDING', 'SHI', 'ELGIN', 'ESTRELLA', 'TONYO'}
 
 
 def _ward_mode(G):
@@ -523,7 +526,9 @@ def wear(n, G):
     # weather/place wardrobe, then optional pastel palette: G['palette'] or spec PALETTE = 'pastel' | a pastels.COMBOS name
     P, O = CAST[n]
     m = _ward_mode(G)
-    pal = G.get('palette') or globals().get('PALETTE')
+    pal = G.get('palette') or globals().get('PALETTE', 'pastel')       # default ON (user 2026-12-06); 'none' turns it off
+    if pal == 'none' or not (n in PASTEL_OK or n in globals().get('PASTEL_CAST', ()) or O.get('fictional')):
+        pal = None
     if not m and not pal:
         return P, O
     k = (n, m, pal)

@@ -81,3 +81,6 @@ try:
     ICONIC.update(PINOY)  # when exec'd inside a spec
 except NameError:
     pass
+
+# Vincent's seaman dress uniform is a uniform: weather wardrobe and pastel palettes never change it (2026-12-06)
+PINOY['VINCENT'][1]['uniform'] = True
