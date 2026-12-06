@@ -520,13 +520,19 @@ def _ward_mode(G):
 
 
 def wear(n, G):
+    # weather/place wardrobe, then optional pastel palette: G['palette'] or spec PALETTE = 'pastel' | a pastels.COMBOS name
     P, O = CAST[n]
     m = _ward_mode(G)
-    if not m:
+    pal = G.get('palette') or globals().get('PALETTE')
+    if not m and not pal:
         return P, O
-    k = (n, m)
+    k = (n, m, pal)
     if k not in _WARD_CACHE:
-        _WARD_CACHE[k] = E.dress_for(O, m, female=getattr(P, 'female', False), name=n)
+        O2 = E.dress_for(O, m, female=getattr(P, 'female', False), name=n) if m else O
+        if pal:
+            import pastels as _PS
+            O2 = _PS.pastel_outfit(O2, n, None if pal == 'pastel' else pal)
+        _WARD_CACHE[k] = O2
     return P, _WARD_CACHE[k]
 
 
