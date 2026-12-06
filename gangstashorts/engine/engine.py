@@ -840,7 +840,8 @@ class Person:
     def __init__(self, skin, hair='short', hair_color='#141010', facial=None,
                  eye='#3b2314', build=1.0, female=False, lashes=False,
                  earrings=None, glasses=False, brow=1.0, lips=None, beard_color=None,
-                 age=0, heritage=None, curvy=False, height=1.0, muscle=None, belly=None, bust=None, hips=None):
+                 age=0, heritage=None, curvy=False, height=1.0, muscle=None, belly=None, bust=None, hips=None,
+                 face_shape=None, eye_style=None, ear_style=None, lip_style=None, lip_finish=None):
         self.skin = skin
         self.height = height   # relative stature from the artist's real height (chibi range ~0.9-1.1)
         self.curvy = curvy   # hourglass: fuller hips/thighs/bust, small waist
@@ -868,6 +869,9 @@ class Person:
         self.lips = lips or mix(shade(skin, 0.72), '#9a4a50', 0.35)
         self.beard_color = beard_color or hair_color
         self.age = age
+        # face / feature styles (user rule 2026-12-06): see FACE_SHAPES, MANGA_EYES, EAR_STYLES, LIP_STYLES, LIP_FINISHES
+        self.face_shape, self.eye_style, self.ear_style = face_shape, eye_style, ear_style
+        self.lip_style, self.lip_finish = lip_style, lip_finish
 
 
 def outfit(shirt='#ffffff', pants='#1f2a44', shoes='#e63946', jacket=None, hat=None,
@@ -1094,7 +1098,8 @@ HAT_ALIAS = {'baseball': 'cap', 'baseball_cap': 'cap', 'snapback': 'cap', 'pompo
 HEADGEAR = ('cap', 'cap_text', 'cap_back', 'cap_tilt', 'trucker', 'visor', 'beanie', 'beanie_pom', 'beret', 'bucket',
             'fedora', 'kangol', 'flatcap', 'bowler', 'top_hat', 'cowboy', 'sunhat', 'salakot', 'safari', 'hardhat',
             'helmet', 'chef_hat', 'gradcap', 'sailor', 'police', 'santa', 'party', 'headband', 'earmuffs', 'bandana',
-            'bandana_front', 'headwrap', 'hijab', 'turban')
+            'bandana_front', 'headwrap', 'hijab', 'turban', 'cat_ears', 'bunny_ears',
+            'bear_ears', 'fox_ears', 'mouse_ears')
 
 
 def draw_headgear(ctx, kind, hat, hcol, cx, cy, rx, ry, fo, back, t, phase, _hout, _hw):
@@ -1313,6 +1318,37 @@ def draw_headgear(ctx, kind, hat, hcol, cx, cy, rx, ry, fo, back, t, phase, _hou
             ctx.move_to(cx + k * rx * 0.95, cy - ry * 0.6)
             ctx.curve_to(cx + k * rx * 1.15, cy + ry * 0.2, cx + k * rx * 1.0, cy + ry * 0.9, cx + k * rx * 0.85, cy + ry * 1.35)
             ctx.set_line_width(max(0.6, rx * 0.03)); col(ctx, dk, 0.6); ctx.stroke()
+    elif kind in ('cat_ears', 'bunny_ears', 'bear_ears', 'fox_ears', 'mouse_ears'):
+        # cute costume headband with animal ears (kawaii accessory, not real anatomy)
+        inner = x2 or '#ffb6c8'
+        ctx.move_to(cx - rx * 1.0, cy - ry * 0.35)
+        ctx.curve_to(cx - rx * 0.9, cy - ry * 1.25, cx + rx * 0.9, cy - ry * 1.25, cx + rx * 1.0, cy - ry * 0.35)
+        ctx.set_line_width(ry * 0.09 + _hw * 2); col(ctx, OUTLINE, 0.85); ctx.stroke_preserve()
+        ctx.set_line_width(ry * 0.09); col(ctx, dk); ctx.stroke()
+        for k in (-1, 1):
+            bx, by = cx + k * rx * 0.55, cy - ry * 0.95
+            if kind in ('cat_ears', 'fox_ears'):
+                L = 0.55 if kind == 'fox_ears' else 0.45
+                for c_, f in ((hcol, 1.0), (inner, 0.55)):
+                    ctx.move_to(bx - k * rx * 0.3 * f, by + ry * 0.05)
+                    ctx.line_to(bx + k * rx * 0.12 * f, by - ry * L * f - ry * 0.05 * (1 - f))
+                    ctx.line_to(bx + k * rx * 0.3 * f, by + ry * 0.05)
+                    ctx.close_path()
+                    if f == 1.0:
+                        _hout(); col(ctx, c_); ctx.fill()
+                    else:
+                        col(ctx, c_); ctx.fill()
+                if kind == 'fox_ears':
+                    fill_ellipse(ctx, bx + k * rx * 0.12, by - ry * 0.5, rx * 0.06, ry * 0.05, '#ffffff')
+            elif kind == 'bunny_ears':
+                sw = math.sin(t * 2 + phase + k) * 0.04
+                ctx.save(); ctx.translate(bx, by); ctx.rotate(k * (0.18 + sw))
+                ellipse(ctx, 0, -ry * 0.45, rx * 0.2, ry * 0.5); _hout(); col(ctx, hcol); ctx.fill()
+                fill_ellipse(ctx, 0, -ry * 0.45, rx * 0.1, ry * 0.36, inner); ctx.restore()
+            else:      # bear / mouse: round ears
+                r_ = 0.3 if kind == 'bear_ears' else 0.38
+                ellipse(ctx, bx + k * rx * 0.05, by - ry * 0.12, rx * r_, rx * r_); _hout(); col(ctx, hcol); ctx.fill()
+                fill_ellipse(ctx, bx + k * rx * 0.05, by - ry * 0.12, rx * r_ * 0.55, rx * r_ * 0.55, inner)
     elif kind == 'turban':                # wrapped turban: layered folds rising to a peak
         ctx.move_to(cx - rx * 1.1, cy - ry * 0.35)
         ctx.curve_to(cx - rx * 1.25, cy - ry * 1.5, cx - rx * 0.2, cy - ry * 1.75, cx, cy - ry * 1.6)
@@ -1596,6 +1632,292 @@ def hair_front(ctx, h, c, cx, cy, rx, ry, fo, t, phase, back, u, skin):
             ctx.arc(cx + k * rx * 0.85, cy - ry * 0.25, rx * 0.15, 0, 2 * math.pi); _hfill(ctx, c, rx, 0.6)
     elif h == 'mullet':
         pass                        # the long back is drawn by hair_behind
+
+
+# ---------------------------------------------------------------- FACES (user rule 2026-12-06)
+# P.face_shape: (top width, cheek width, cheek y, jaw x, jaw y, chin width, chin y) of the head outline
+FACE_SHAPES = {
+    'oval':        (1.05, 1.02, 0.25, 0.82, 0.55, 0.30, 1.02),
+    'round':       (1.08, 1.08, 0.30, 0.94, 0.58, 0.48, 1.00),
+    'square':      (1.04, 1.04, 0.30, 1.00, 0.70, 0.58, 1.00),
+    'rectangle':   (1.02, 1.00, 0.35, 0.96, 0.78, 0.55, 1.12),
+    'oblong':      (1.00, 0.98, 0.35, 0.84, 0.70, 0.34, 1.13),
+    'heart':       (1.12, 1.05, 0.15, 0.74, 0.55, 0.12, 1.04),
+    'inverted_triangle': (1.12, 1.02, 0.10, 0.70, 0.52, 0.16, 1.03),
+    'diamond':     (0.92, 1.10, 0.15, 0.74, 0.56, 0.14, 1.04),
+    'triangle':    (0.92, 0.98, 0.30, 1.00, 0.66, 0.52, 1.01),
+    'long':        (1.00, 0.98, 0.35, 0.80, 0.72, 0.30, 1.15),
+    'baby':        (1.08, 1.08, 0.35, 0.96, 0.62, 0.50, 0.96),
+}
+EAR_STYLES = {None: 1.0, 'round': 1.0, 'small': 0.75, 'big': 1.3, 'pointy': None, 'elf': None}
+
+# P.lip_style: (fullness, width, cupid's bow depth); P.lip_finish: gloss | matte | ombre | shimmer
+LIP_STYLES = {None: (1.0, 1.0, 1.0), 'natural': (1.0, 1.0, 1.0), 'thin': (0.6, 1.0, 0.6), 'full': (1.5, 1.05, 1.2),
+              'heart': (1.3, 0.9, 1.9), 'bow': (1.1, 0.95, 2.2), 'wide': (1.0, 1.25, 1.0), 'small': (1.0, 0.72, 1.2),
+              'pouty': (1.65, 0.85, 1.4), 'round': (1.4, 0.8, 0.6), 'top_heavy': (1.25, 1.0, 1.6), 'bottom_heavy': (1.3, 1.0, 0.7)}
+LIP_FINISHES = ('gloss', 'matte', 'ombre', 'shimmer')
+LIP_COLORS = {'natural': None, 'nude': '#c58f7a', 'peach': '#f4a582', 'coral': '#ff7f6e', 'pink': '#f28cb1', 'rose': '#d9667f',
+              'red': '#c1121f', 'cherry': '#a4161a', 'berry': '#8e2c5b', 'plum': '#6d2e46', 'mauve': '#b07c8c',
+              'brown': '#7b4b3a', 'wine': '#5e1a2b', 'orange': '#e76f51', 'lilac': '#b48ac9'}
+
+
+def _lip_finish(ctx, P, fx, low_y, top_y, mw, ry, lip):
+    f = getattr(P, 'lip_finish', None)
+    if f == 'gloss':
+        fill_ellipse(ctx, fx - mw * 0.15, low_y - ry * 0.012, mw * 0.32, ry * 0.022, '#ffffff', 0.75)
+        fill_ellipse(ctx, fx + mw * 0.28, low_y - ry * 0.005, mw * 0.1, ry * 0.012, '#ffffff', 0.6)
+        fill_ellipse(ctx, fx - mw * 0.35, top_y + ry * 0.01, mw * 0.14, ry * 0.01, '#ffffff', 0.5)
+    elif f == 'ombre':
+        fill_ellipse(ctx, fx, low_y - ry * 0.02, mw * 0.4, ry * 0.03, shade(lip, 0.55), 0.55)
+    elif f == 'shimmer':
+        for j in range(6):
+            fill_ellipse(ctx, fx - mw * 0.6 + j * mw * 0.24, low_y - ry * (0.01 + 0.012 * (j % 2)), mw * 0.03, mw * 0.03, '#fff3c4', 0.85)
+    elif f == 'matte':
+        fill_ellipse(ctx, fx, low_y, mw * 0.5, ry * 0.02, shade(lip, 0.92), 0.6)
+
+
+# P.eye_style for the big-head (ref) face: cute manga / anime eyes
+MANGA_EYES = ('sparkle', 'big_round', 'doe', 'starry', 'heart', 'teary', 'cat', 'sharp', 'droopy', 'sleepy',
+              'happy_arc', 'wink', 'dot', 'shoujo', 'determined')
+
+
+def _star(ctx, x, y, r, c, a=1.0, n=4):
+    ctx.new_path()
+    for i in range(n * 2):
+        ang = -math.pi / 2 + i * math.pi / n
+        rr = r if i % 2 == 0 else r * 0.35
+        (ctx.move_to if i == 0 else ctx.line_to)(x + math.cos(ang) * rr, y + math.sin(ang) * rr)
+    ctx.close_path(); col(ctx, c, a); ctx.fill()
+
+
+def _heart(ctx, x, y, r, c):
+    ctx.new_path(); ctx.move_to(x, y + r * 0.9)
+    ctx.curve_to(x - r * 1.4, y - r * 0.1, x - r * 0.6, y - r * 1.2, x, y - r * 0.35)
+    ctx.curve_to(x + r * 0.6, y - r * 1.2, x + r * 1.4, y - r * 0.1, x, y + r * 0.9)
+    ctx.close_path(); col(ctx, c); ctx.fill()
+
+
+def _manga_eye(ctx, st, exx, ey, erx, op, k, P, gx, gy, u, t, phase, e, skin, ry):
+    INKD = '#1c1210'
+    W = erx * (1.15 if st in ('sharp', 'cat', 'determined') else 1.3)
+    Hn = ry * {'big_round': 0.17, 'doe': 0.17, 'sparkle': 0.165, 'shoujo': 0.19, 'teary': 0.17, 'starry': 0.165,
+               'heart': 0.165, 'cat': 0.11, 'sharp': 0.085, 'determined': 0.1, 'droopy': 0.15, 'sleepy': 0.15}.get(st, 0.16)
+    H = Hn * max(op, 0.06)
+    lw = 0.34 * u * (1.2 if P.lashes else 1.0)
+    if st == 'dot':
+        fill_ellipse(ctx, exx + gx * erx * 0.15, ey, erx * 0.32, max(ry * 0.075 * op, 0.4 * u), INKD)
+        fill_ellipse(ctx, exx - erx * 0.1, ey - ry * 0.03, erx * 0.1, erx * 0.1, '#ffffff', 0.9)
+        return
+    if st == 'happy_arc' or (st == 'wink' and k == 1) or op < 0.2:
+        ctx.new_path(); ctx.move_to(exx - W, ey + ry * 0.03)
+        ctx.curve_to(exx - W * 0.5, ey - ry * 0.09, exx + W * 0.5, ey - ry * 0.09, exx + W, ey + ry * 0.03)
+        ctx.set_line_width(lw * 1.1); ctx.set_line_cap(cairo.LINE_CAP_ROUND); col(ctx, INKD); ctx.stroke()
+        if P.lashes:
+            line(ctx, exx + k * W, ey + ry * 0.03, exx + k * (W + erx * 0.25), ey - ry * 0.03, lw * 0.7, INKD)
+        return
+
+    def shape():
+        ctx.new_path()
+        if st in ('cat', 'sharp', 'determined'):
+            i_, o_ = exx - k * W, exx + k * W
+            up = H * (0.7 if st == 'cat' else 0.3)
+            ctx.move_to(i_, ey + H * 0.2)
+            ctx.curve_to(i_ + k * W * 0.4, ey - H * 1.2, o_ - k * W * 0.3, ey - H * 1.1 - up * 0.3, o_, ey - up)
+            ctx.curve_to(o_ - k * W * 0.4, ey + H * 1.0, i_ + k * W * 0.4, ey + H * 1.0, i_, ey + H * 0.2)
+            ctx.close_path()
+        else:
+            ellipse(ctx, exx, ey, W, H)
+    shape(); col(ctx, '#fbfbff'); ctx.fill()
+    ctx.save(); shape(); ctx.clip()
+    ix, iy = exx + gx * W * 0.18, ey + H * 0.12 + gy * H * 0.12
+    big = st in ('sparkle', 'doe', 'shoujo', 'starry', 'heart', 'teary', 'big_round')
+    irx, iry = W * (0.8 if big else 0.62), max(H * 0.95, ry * 0.08)
+    g = cairo.LinearGradient(0, iy - iry, 0, iy + iry)
+    r1, g1, b1 = shade(P.eye, 0.42); r2, g2, b2 = shade(P.eye, 1.7)
+    g.add_color_stop_rgb(0, r1, g1, b1); g.add_color_stop_rgb(1, r2, g2, b2)
+    ellipse(ctx, ix, iy, irx, iry); ctx.set_source(g); ctx.fill()
+    ellipse(ctx, ix, iy, irx, iry); ctx.set_line_width(0.12 * u); col(ctx, INKD, 0.6); ctx.stroke()
+    if st == 'heart':
+        _heart(ctx, ix, iy, irx * 0.55, '#ff4d8d')
+    else:
+        fill_ellipse(ctx, ix, iy + iry * 0.05, irx * 0.48, iry * 0.55, '#0a0605')
+    tw = 0.75 + 0.25 * abs(math.sin(t * 3 + phase + k))
+    fill_ellipse(ctx, ix - irx * 0.32, iy - iry * 0.42, irx * 0.36, iry * 0.28, '#ffffff', 0.95)
+    fill_ellipse(ctx, ix + irx * 0.38, iy + iry * 0.38, irx * 0.14, irx * 0.14, '#ffffff', 0.85)
+    if st in ('sparkle', 'shoujo', 'starry'):
+        _star(ctx, ix + irx * 0.35, iy - iry * 0.45, irx * (0.32 if st == 'starry' else 0.22) * tw, '#ffffff', 0.95)
+        if st == 'shoujo':
+            for j in range(3):
+                fill_ellipse(ctx, ix - irx * 0.5 + j * irx * 0.5, iy + iry * 0.62, irx * 0.07, irx * 0.07, '#ffffff', 0.7)
+    if st == 'teary':
+        ctx.new_path(); ctx.arc(ix, iy + iry * 0.1, irx * 0.85, 0.2 * math.pi, 0.8 * math.pi)
+        ctx.set_line_width(iry * 0.18); col(ctx, '#ffffff', 0.6); ctx.stroke()
+    if st in ('droopy', 'sleepy'):          # heavy relaxed lid over the top
+        rect(ctx, exx - W * 1.2, ey - H * 1.2, W * 2.4, H * (0.75 if st == 'sleepy' else 0.5), skin)
+    ctx.restore()
+    # upper lid line (thick, anime style) + lashes
+    if st in ('droopy', 'sleepy'):
+        yl = ey - H * (0.45 if st == 'sleepy' else 0.7)
+        line(ctx, exx - W * 1.02, yl + H * 0.1, exx + W * 1.02, yl + H * 0.1, lw, INKD)
+    elif st in ('cat', 'sharp', 'determined'):
+        i_, o_ = exx - k * W, exx + k * W
+        up = H * (0.7 if st == 'cat' else 0.3)
+        ctx.new_path(); ctx.move_to(i_, ey + H * 0.2)
+        ctx.curve_to(i_ + k * W * 0.4, ey - H * 1.2, o_ - k * W * 0.3, ey - H * 1.1 - up * 0.3, o_, ey - up)
+        ctx.line_to(o_ + k * W * 0.35, ey - up - H * 0.5)        # winged liner flick
+        ctx.set_line_width(lw * 1.1); ctx.set_line_join(cairo.LINE_JOIN_ROUND); col(ctx, INKD); ctx.stroke()
+    else:
+        ctx.save(); ctx.translate(exx, ey); ctx.scale(W, H); ctx.new_path(); ctx.arc(0, 0, 1, math.pi * 1.02, math.pi * 1.98); ctx.restore()
+        ctx.set_line_width(lw * 1.15); ctx.set_line_cap(cairo.LINE_CAP_ROUND); col(ctx, INKD); ctx.stroke()
+        if P.lashes or st in ('doe', 'shoujo', 'sparkle'):
+            for j in range(3):
+                ang = math.pi * (1.75 - j * 0.1) if k > 0 else math.pi * (1.25 + j * 0.1)
+                px_, py_ = exx + math.cos(ang) * W, ey + math.sin(ang) * H
+                line(ctx, px_, py_, px_ + k * erx * (0.28 - j * 0.05), py_ - ry * (0.035 + j * 0.012), lw * 0.6, INKD)
+    # light lower lash line (doe gets little lower lashes)
+    ctx.save(); ctx.translate(exx, ey); ctx.scale(W, H); ctx.new_path(); ctx.arc(0, 0, 1, math.pi * 0.2, math.pi * 0.8); ctx.restore()
+    ctx.set_line_width(0.13 * u); col(ctx, INKD, 0.45); ctx.stroke()
+    if st in ('doe', 'shoujo'):
+        for j in range(3):
+            ang = math.pi * (0.25 + j * 0.12) if k > 0 else math.pi * (0.75 - j * 0.12)
+            px_, py_ = exx + math.cos(ang) * W, ey + math.sin(ang) * H
+            line(ctx, px_, py_, px_ + k * erx * 0.08, py_ + ry * 0.03, 0.14 * u, INKD, 0.7)
+    if st == 'teary':
+        tx, ty = exx + k * W * 0.7, ey + H * 1.1 + ry * 0.05 * ((t * 0.6 + phase) % 1.0)
+        ctx.new_path(); ctx.move_to(tx, ty - ry * 0.05)
+        ctx.curve_to(tx + erx * 0.18, ty, tx + erx * 0.15, ty + ry * 0.06, tx, ty + ry * 0.06)
+        ctx.curve_to(tx - erx * 0.15, ty + ry * 0.06, tx - erx * 0.18, ty, tx, ty - ry * 0.05)
+        col(ctx, '#9bd7ff', 0.9); ctx.fill()
+
+
+# P.facial: extra facial-hair styles (on top of goatee beard mustache gray_beard stubble thin_mustache)
+FACIAL_EXTRA = ('chevron', 'handlebar', 'walrus', 'horseshoe', 'fu_manchu', 'pencil', 'soul_patch', 'chin_strap', 'circle',
+                'van_dyke', 'anchor', 'balbo', 'short_boxed', 'full_beard', 'long_beard', 'braided_beard', 'mutton_chops',
+                'sideburns', 'lumberjack', 'designer_stubble', 'chin_puff', 'imperial', 'friendly_mutton', 'ducktail')
+FACIAL_HAIR = ('goatee', 'beard', 'mustache', 'gray_beard', 'stubble', 'thin_mustache') + FACIAL_EXTRA
+
+
+def draw_facial_extra(ctx, kind, bc, cx, cy, rx, ry, fx, u, layer):
+    def fill(a=0.95):
+        col(ctx, bc, a); ctx.fill_preserve(); ctx.set_line_width(max(0.5, 0.25 * u)); col(ctx, shade(bc, 0.6), 0.5); ctx.stroke()
+
+    def beard_mass(bottom=1.12, inner=0.82, point=0.0, w=0.86, top=0.3):
+        ctx.new_path(); ctx.move_to(cx - rx * w, cy + ry * top)
+        ctx.curve_to(cx - rx * w, cy + ry * (bottom - 0.1), cx - rx * 0.3, cy + ry * bottom, fx, cy + ry * (bottom + point))
+        ctx.curve_to(cx + rx * 0.3, cy + ry * bottom, cx + rx * w, cy + ry * (bottom - 0.1), cx + rx * w, cy + ry * top)
+        ctx.line_to(cx + rx * (w - 0.14), cy + ry * (top + 0.32))
+        ctx.curve_to(cx + rx * 0.45, cy + ry * inner, cx - rx * 0.45, cy + ry * inner, cx - rx * (w - 0.14), cy + ry * (top + 0.32))
+        ctx.close_path()
+
+    def stache(w=0.32, th=0.07, droop=0.0, y=0.53):
+        ctx.new_path(); ctx.move_to(fx - rx * w, cy + ry * (y + 0.05 + droop))
+        ctx.curve_to(fx - rx * w * 0.6, cy + ry * (y - th), fx - rx * 0.05, cy + ry * (y - th), fx, cy + ry * (y - th * 0.4))
+        ctx.curve_to(fx + rx * 0.05, cy + ry * (y - th), fx + rx * w * 0.6, cy + ry * (y - th), fx + rx * w, cy + ry * (y + 0.05 + droop))
+        ctx.curve_to(fx + rx * w * 0.5, cy + ry * (y + 0.02), fx - rx * w * 0.5, cy + ry * (y + 0.02), fx - rx * w, cy + ry * (y + 0.05 + droop))
+        ctx.close_path()
+
+    def chin(w=0.17, top=0.86, bot=1.04, pt=0.0):
+        ctx.new_path(); ctx.move_to(fx - rx * w, cy + ry * top)
+        ctx.curve_to(fx - rx * w, cy + ry * bot, fx, cy + ry * (bot + pt), fx, cy + ry * (bot + pt))
+        ctx.curve_to(fx, cy + ry * (bot + pt), fx + rx * w, cy + ry * bot, fx + rx * w, cy + ry * top)
+        ctx.close_path()
+
+    if layer == 'under':
+        if kind in ('full_beard', 'short_boxed', 'lumberjack', 'long_beard', 'braided_beard', 'ducktail'):
+            b = {'full_beard': 1.12, 'short_boxed': 1.06, 'lumberjack': 1.28, 'long_beard': 1.55, 'braided_beard': 1.3, 'ducktail': 1.3}[kind]
+            pt = {'long_beard': 0.15, 'ducktail': 0.2}.get(kind, 0.0)
+            beard_mass(b, 0.84, pt, 0.9 if kind == 'lumberjack' else 0.86); fill(1.0 if kind != 'short_boxed' else 0.85)
+            if kind in ('lumberjack', 'long_beard'):
+                for j in range(9):
+                    xx = cx - rx * 0.6 + j * rx * 0.15
+                    line(ctx, xx, cy + ry * 0.9, xx + rx * 0.02, cy + ry * (b - 0.08), max(0.5, 0.18 * u), shade(bc, 1.4), 0.25)
+            if kind == 'braided_beard':
+                for j in range(4):
+                    fill_ellipse(ctx, fx + (rx * 0.03 if j % 2 else -rx * 0.03), cy + ry * (1.33 + j * 0.1), rx * 0.1, ry * 0.06, bc)
+                fill_ellipse(ctx, fx, cy + ry * 1.36, rx * 0.11, ry * 0.025, '#c9a227')
+        elif kind == 'chin_strap':
+            ctx.new_path(); ctx.move_to(cx - rx * 0.88, cy + ry * 0.1)
+            ctx.curve_to(cx - rx * 0.8, cy + ry * 1.3, cx + rx * 0.8, cy + ry * 1.3, cx + rx * 0.88, cy + ry * 0.1)
+            ctx.set_line_width(ry * 0.09); col(ctx, bc, 0.95); ctx.stroke()
+        elif kind in ('mutton_chops', 'friendly_mutton', 'sideburns'):
+            low = {'sideburns': 0.3, 'mutton_chops': 0.75, 'friendly_mutton': 0.75}[kind]
+            for k in (-1, 1):
+                ctx.new_path(); ctx.move_to(cx + k * rx * 0.94, cy - ry * 0.05)
+                ctx.line_to(cx + k * rx * 0.8, cy - ry * 0.05)
+                ctx.curve_to(cx + k * rx * 0.72, cy + ry * 0.2, cx + k * rx * (0.55 if low > 0.5 else 0.72), cy + ry * low,
+                             cx + k * rx * (0.42 if low > 0.5 else 0.72), cy + ry * low)
+                ctx.curve_to(cx + k * rx * 0.75, cy + ry * (low + 0.1), cx + k * rx * 0.94, cy + ry * 0.4, cx + k * rx * 0.94, cy - ry * 0.05)
+                ctx.close_path(); fill()
+        elif kind in ('van_dyke', 'anchor', 'circle', 'balbo', 'imperial', 'chin_puff'):
+            if kind == 'circle':
+                ctx.new_path(); ctx.arc(fx, cy + ry * 0.72, rx * 0.3, 0.05 * math.pi, 0.95 * math.pi)
+                ctx.set_line_width(ry * 0.1); col(ctx, bc, 0.95); ctx.stroke()
+                chin(0.15, 0.88, 1.03)
+            elif kind == 'van_dyke':
+                chin(0.17, 0.86, 1.06, 0.12)
+            elif kind == 'anchor':
+                ctx.new_path(); ctx.move_to(fx - rx * 0.42, cy + ry * 0.82)
+                ctx.curve_to(fx - rx * 0.35, cy + ry * 1.05, fx, cy + ry * 1.14, fx, cy + ry * 1.14)
+                ctx.curve_to(fx, cy + ry * 1.14, fx + rx * 0.35, cy + ry * 1.05, fx + rx * 0.42, cy + ry * 0.82)
+                ctx.curve_to(fx + rx * 0.2, cy + ry * 0.95, fx - rx * 0.2, cy + ry * 0.95, fx - rx * 0.42, cy + ry * 0.82)
+                ctx.close_path()
+            elif kind == 'balbo':
+                ctx.new_path(); ctx.move_to(fx - rx * 0.48, cy + ry * 0.8)
+                ctx.curve_to(fx - rx * 0.4, cy + ry * 1.08, fx + rx * 0.4, cy + ry * 1.08, fx + rx * 0.48, cy + ry * 0.8)
+                ctx.curve_to(fx + rx * 0.2, cy + ry * 0.9, fx - rx * 0.2, cy + ry * 0.9, fx - rx * 0.48, cy + ry * 0.8)
+                ctx.close_path()
+            elif kind == 'imperial':
+                chin(0.06, 0.84, 1.0, 0.1)
+            else:     # chin_puff
+                chin(0.12, 0.92, 1.02)
+            fill()
+        elif kind == 'soul_patch':
+            chin(0.06, 0.84, 0.94, 0.03); fill()
+        elif kind == 'designer_stubble':
+            beard_mass(1.06, 0.82, 0.0, 0.84); col(ctx, bc, 0.22); ctx.fill()
+        return
+    # ------------------------------------------------ over the mouth: mustaches
+    if kind in ('full_beard', 'short_boxed', 'lumberjack', 'long_beard', 'braided_beard', 'ducktail', 'circle', 'balbo',
+                'friendly_mutton', 'horseshoe', 'chevron'):
+        th = 0.1 if kind in ('lumberjack', 'chevron') else 0.075
+        stache(0.34, th); fill()
+        if kind == 'horseshoe':
+            for k in (-1, 1):
+                ctx.new_path(); ctx.move_to(fx + k * rx * 0.33, cy + ry * 0.56); ctx.line_to(fx + k * rx * 0.36, cy + ry * 0.98)
+                ctx.set_line_width(ry * 0.07); col(ctx, bc, 0.95); ctx.stroke()
+    elif kind == 'walrus':
+        stache(0.4, 0.11, 0.08)
+        fill()
+        for j in range(7):
+            xx = fx - rx * 0.33 + j * rx * 0.11
+            line(ctx, xx, cy + ry * 0.5, xx + rx * 0.01, cy + ry * 0.64, max(0.5, 0.3 * u), shade(bc, 0.6), 0.6)
+    elif kind == 'handlebar':
+        stache(0.26, 0.06); fill()
+        for k in (-1, 1):
+            ctx.new_path(); ctx.move_to(fx + k * rx * 0.24, cy + ry * 0.56)
+            ctx.curve_to(fx + k * rx * 0.42, cy + ry * 0.6, fx + k * rx * 0.5, cy + ry * 0.45, fx + k * rx * 0.42, cy + ry * 0.4)
+            ctx.set_line_width(ry * 0.03); ctx.set_line_cap(cairo.LINE_CAP_ROUND); col(ctx, bc); ctx.stroke()
+    elif kind == 'fu_manchu':
+        stache(0.22, 0.04); fill()
+        for k in (-1, 1):
+            ctx.new_path(); ctx.move_to(fx + k * rx * 0.22, cy + ry * 0.56)
+            ctx.curve_to(fx + k * rx * 0.3, cy + ry * 0.8, fx + k * rx * 0.28, cy + ry * 1.1, fx + k * rx * 0.32, cy + ry * 1.3)
+            ctx.set_line_width(ry * 0.04); ctx.set_line_cap(cairo.LINE_CAP_ROUND); col(ctx, bc); ctx.stroke()
+    elif kind in ('pencil', 'anchor'):
+        ctx.new_path(); ctx.move_to(fx - rx * 0.25, cy + ry * 0.5)
+        ctx.curve_to(fx - rx * 0.14, cy + ry * 0.43, fx + rx * 0.14, cy + ry * 0.43, fx + rx * 0.25, cy + ry * 0.5)
+        ctx.set_line_width(max(0.6, 0.35 * u)); col(ctx, bc); ctx.stroke()
+    elif kind == 'van_dyke':
+        stache(0.3, 0.06); fill()
+        for k in (-1, 1):
+            line(ctx, fx + k * rx * 0.28, cy + ry * 0.57, fx + k * rx * 0.36, cy + ry * 0.5, ry * 0.025, bc)
+    elif kind == 'imperial':
+        for k in (-1, 1):
+            ctx.new_path(); ctx.move_to(fx, cy + ry * 0.5)
+            ctx.curve_to(fx + k * rx * 0.2, cy + ry * 0.52, fx + k * rx * 0.35, cy + ry * 0.45, fx + k * rx * 0.42, cy + ry * 0.32)
+            ctx.set_line_width(ry * 0.035); ctx.set_line_cap(cairo.LINE_CAP_ROUND); col(ctx, bc); ctx.stroke()
+    elif kind == 'designer_stubble':
+        stache(0.3, 0.05); col(ctx, bc, 0.35); ctx.fill()
 
 
 GRAPHICS = ['crown', 'star', 'flame', 'mic', 'boombox', 'lightning', 'palm', 'bear', 'roses', 'vinyl', 'wings', 'sneaker']
@@ -2648,9 +2970,20 @@ def draw_head(ctx, P, O, cx, cy, rx, ry, facing, t, expr, phase, gaze, talk):
             continue  # ear on the turned-toward side is hidden in 3/4 view
         ex_ = cx + k * rx * (0.97 if fo == 0 else 0.86)
         _o = max(1.0, 0.5 * u)
-        fill_ellipse(ctx, ex_, cy + ry * 0.05, rx * 0.2 + _o, ry * 0.24 + _o, OUTLINE)
-        fill_ellipse(ctx, ex_, cy + ry * 0.05, rx * 0.2, ry * 0.24, skin)
-        fill_ellipse(ctx, ex_ + (k * rx * 0.03), cy + ry * 0.05, rx * 0.1, ry * 0.14, skin_d)
+        _es = getattr(P, 'ear_style', None)
+        if _es in ('pointy', 'elf'):
+            # pointed ear: rounded lobe, tip sweeping up and out (elf ears longer)
+            _L = 0.55 if _es == 'elf' else 0.32
+            ctx.move_to(ex_ - k * rx * 0.05, cy + ry * 0.28)
+            ctx.curve_to(ex_ + k * rx * 0.22, cy + ry * 0.3, ex_ + k * rx * 0.2, cy - ry * 0.05, ex_ + k * rx * (0.12 + _L), cy - ry * (0.18 + _L * 0.5))
+            ctx.curve_to(ex_ + k * rx * 0.02, cy - ry * 0.15, ex_ - k * rx * 0.08, cy - ry * 0.1, ex_ - k * rx * 0.05, cy + ry * 0.28)
+            ctx.close_path(); col(ctx, skin); ctx.fill_preserve(); ctx.set_line_width(_o * 1.6); col(ctx, OUTLINE); ctx.stroke()
+            fill_ellipse(ctx, ex_ + k * rx * 0.05, cy + ry * 0.05, rx * 0.06, ry * 0.12, skin_d)
+        else:
+            _sz = EAR_STYLES.get(_es, 1.0)
+            fill_ellipse(ctx, ex_, cy + ry * 0.05, rx * 0.2 * _sz + _o, ry * 0.24 * _sz + _o, OUTLINE)
+            fill_ellipse(ctx, ex_, cy + ry * 0.05, rx * 0.2 * _sz, ry * 0.24 * _sz, skin)
+            fill_ellipse(ctx, ex_ + (k * rx * 0.03), cy + ry * 0.05, rx * 0.1 * _sz, ry * 0.14 * _sz, skin_d)
         if P.earrings and not back:
             ec = '#f2c14e' if 'gold' in P.earrings else '#e8eef7'
             if 'hoop' in P.earrings:
@@ -2662,11 +2995,12 @@ def draw_head(ctx, P, O, cx, cy, rx, ry, facing, t, expr, phase, gaze, talk):
                 fill_ellipse(ctx, ex_, cy + ry * 0.3, rx * 0.07, rx * 0.07, ec)
     # head shape
     ctx.save()
+    _tw, _ck, _cky, _jx, _jy, _cw, _chy = FACE_SHAPES.get(getattr(P, 'face_shape', None) or 'oval', FACE_SHAPES['oval'])
     ctx.move_to(cx, cy - ry)
-    ctx.curve_to(cx + rx * 1.05, cy - ry, cx + rx * 1.02, cy + ry * 0.25, cx + rx * 0.82, cy + ry * 0.55)
-    ctx.curve_to(cx + rx * 0.6, cy + ry * 0.95, cx + rx * 0.3, cy + ry * 1.02, cx, cy + ry * 1.02)
-    ctx.curve_to(cx - rx * 0.3, cy + ry * 1.02, cx - rx * 0.6, cy + ry * 0.95, cx - rx * 0.82, cy + ry * 0.55)
-    ctx.curve_to(cx - rx * 1.02, cy + ry * 0.25, cx - rx * 1.05, cy - ry, cx, cy - ry)
+    ctx.curve_to(cx + rx * _tw, cy - ry, cx + rx * _ck, cy + ry * _cky, cx + rx * _jx, cy + ry * _jy)
+    ctx.curve_to(cx + rx * (_jx - 0.22 + _cw * 0.4), cy + ry * (_chy - 0.07), cx + rx * _cw, cy + ry * _chy, cx, cy + ry * _chy)
+    ctx.curve_to(cx - rx * _cw, cy + ry * _chy, cx - rx * (_jx - 0.22 + _cw * 0.4), cy + ry * (_chy - 0.07), cx - rx * _jx, cy + ry * _jy)
+    ctx.curve_to(cx - rx * _ck, cy + ry * _cky, cx - rx * _tw, cy - ry, cx, cy - ry)
     ctx.close_path()
     col(ctx, skin)
     ctx.fill_preserve()
@@ -3200,6 +3534,8 @@ def draw_head(ctx, P, O, cx, cy, rx, ry, facing, t, expr, phase, gaze, talk):
         ey, esx, erx = _face_ref_upper(ctx, P, O, cx, cy, rx, ry, fo, fx, t, e, phase, gaze, u, skin)
     # facial hair
     bc = P.beard_color
+    if P.facial in FACIAL_EXTRA:
+        draw_facial_extra(ctx, P.facial, bc, cx, cy, rx, ry, fx, u, 'under')
     if P.facial in ('goatee', 'beard', 'mustache', 'gray_beard', 'stubble', 'thin_mustache'):
         if P.facial in ('beard', 'gray_beard'):
             ctx.save()
@@ -3324,6 +3660,8 @@ def draw_head(ctx, P, O, cx, cy, rx, ry, facing, t, expr, phase, gaze, talk):
             ctx.set_line_width(0.3 * u)
             col(ctx, P.beard_color, 0.9)
             ctx.stroke()
+    if P.facial in FACIAL_EXTRA:
+        draw_facial_extra(ctx, P.facial, P.beard_color, cx, cy, rx, ry, fx, u, 'over')
     acc = O.get('acc', ()) if O else ()
     if 'shades' in acc:
         for k in (-1, 1):
@@ -3383,40 +3721,44 @@ def _face_ref_upper(ctx, P, O, cx, cy, rx, ry, fo, fx, t, e, phase, gaze, u, ski
         exx = fx + k * esx * (1 - abs(fo) * 0.35 * (1 if fo * k < 0 else -0.2))
         o_ = exx + k * erx      # outer corner
         i_ = exx - k * erx      # inner corner
-        # crease above the eye
-        ctx.move_to(i_ + k * erx * 0.2, ey - ery * 1.6 - ry * 0.03)
-        ctx.curve_to(exx - k * erx * 0.2, ey - ery * 2.6 - ry * 0.04, exx + k * erx * 0.5, ey - ery * 2.5 - ry * 0.04, o_, ey - ery * 1.2 - ry * 0.02)
-        ctx.set_line_width(0.3 * u); col(ctx, shade(skin, 0.62), 0.35); ctx.stroke()
-        def almond():
+        _ms = getattr(P, 'eye_style', None)
+        if _ms in MANGA_EYES:
+            _manga_eye(ctx, _ms, exx, ey, erx, op, k, P, gx, gy, u, t, phase, e, skin, ry)
+        else:
+            # crease above the eye
+            ctx.move_to(i_ + k * erx * 0.2, ey - ery * 1.6 - ry * 0.03)
+            ctx.curve_to(exx - k * erx * 0.2, ey - ery * 2.6 - ry * 0.04, exx + k * erx * 0.5, ey - ery * 2.5 - ry * 0.04, o_, ey - ery * 1.2 - ry * 0.02)
+            ctx.set_line_width(0.3 * u); col(ctx, shade(skin, 0.62), 0.35); ctx.stroke()
+            def almond():
+                ctx.new_path()
+                ctx.move_to(i_, ey + ery * 0.15)
+                ctx.curve_to(i_ + k * erx * 0.45, ey - ery * 1.55, o_ - k * erx * 0.55, ey - ery * 1.6, o_, ey - ery * 0.1)
+                ctx.curve_to(o_ - k * erx * 0.4, ey + ery * 1.05, i_ + k * erx * 0.45, ey + ery * 1.1, i_, ey + ery * 0.15)
+                ctx.close_path()
+            if ery > 0.35 * u:
+                almond(); col(ctx, '#fbf8f4'); ctx.fill()
+                ctx.save(); almond(); ctx.clip()
+                ix = exx + gx * erx * 0.35; iy = ey + gy * ery * 0.3 - ery * 0.1
+                ir = max(ery * 1.15, erx * 0.5)
+                fill_ellipse(ctx, ix, iy, ir, ir, shade(P.eye, 0.75))
+                fill_ellipse(ctx, ix, iy, ir * 0.55, ir * 0.55, '#0a0605')
+                fill_ellipse(ctx, ix - ir * 0.35, iy - ir * 0.35, ir * 0.22, ir * 0.22, '#ffffff', 0.9)
+                ctx.restore()
+            # heavy upper lid (+ small outer flick)
             ctx.new_path()
             ctx.move_to(i_, ey + ery * 0.15)
             ctx.curve_to(i_ + k * erx * 0.45, ey - ery * 1.55, o_ - k * erx * 0.55, ey - ery * 1.6, o_, ey - ery * 0.1)
-            ctx.curve_to(o_ - k * erx * 0.4, ey + ery * 1.05, i_ + k * erx * 0.45, ey + ery * 1.1, i_, ey + ery * 0.15)
-            ctx.close_path()
-        if ery > 0.35 * u:
-            almond(); col(ctx, '#fbf8f4'); ctx.fill()
-            ctx.save(); almond(); ctx.clip()
-            ix = exx + gx * erx * 0.35; iy = ey + gy * ery * 0.3 - ery * 0.1
-            ir = max(ery * 1.15, erx * 0.5)
-            fill_ellipse(ctx, ix, iy, ir, ir, shade(P.eye, 0.75))
-            fill_ellipse(ctx, ix, iy, ir * 0.55, ir * 0.55, '#0a0605')
-            fill_ellipse(ctx, ix - ir * 0.35, iy - ir * 0.35, ir * 0.22, ir * 0.22, '#ffffff', 0.9)
-            ctx.restore()
-        # heavy upper lid (+ small outer flick)
-        ctx.new_path()
-        ctx.move_to(i_, ey + ery * 0.15)
-        ctx.curve_to(i_ + k * erx * 0.45, ey - ery * 1.55, o_ - k * erx * 0.55, ey - ery * 1.6, o_, ey - ery * 0.1)
-        ctx.line_to(o_ + k * erx * 0.18, ey - ery * 0.45)
-        ctx.set_line_width(0.6 * u * (1.3 if P.lashes else 1)); ctx.set_line_cap(cairo.LINE_CAP_ROUND)
-        ctx.set_line_join(cairo.LINE_JOIN_ROUND); col(ctx, INKD); ctx.stroke()
-        # light lower lid
-        ctx.move_to(o_ - k * erx * 0.1, ey + ery * 0.2)
-        ctx.curve_to(o_ - k * erx * 0.4, ey + ery * 1.05, i_ + k * erx * 0.45, ey + ery * 1.1, i_ + k * erx * 0.1, ey + ery * 0.4)
-        ctx.set_line_width(0.3 * u); col(ctx, INKD, 0.4); ctx.stroke()
-        if False:     # smile squint under the eye
-            ctx.move_to(exx - k * erx * 0.6, ey + ery * 1.5 + ry * 0.03)
-            ctx.curve_to(exx - k * erx * 0.1, ey + ery * 2.0 + ry * 0.04, exx + k * erx * 0.5, ey + ery * 1.8 + ry * 0.04, o_, ey + ery * 1.1 + ry * 0.03)
-            ctx.set_line_width(0.35 * u); col(ctx, shade(skin, 0.7), 0.7); ctx.stroke()
+            ctx.line_to(o_ + k * erx * 0.18, ey - ery * 0.45)
+            ctx.set_line_width(0.6 * u * (1.3 if P.lashes else 1)); ctx.set_line_cap(cairo.LINE_CAP_ROUND)
+            ctx.set_line_join(cairo.LINE_JOIN_ROUND); col(ctx, INKD); ctx.stroke()
+            # light lower lid
+            ctx.move_to(o_ - k * erx * 0.1, ey + ery * 0.2)
+            ctx.curve_to(o_ - k * erx * 0.4, ey + ery * 1.05, i_ + k * erx * 0.45, ey + ery * 1.1, i_ + k * erx * 0.1, ey + ery * 0.4)
+            ctx.set_line_width(0.3 * u); col(ctx, INKD, 0.4); ctx.stroke()
+            if False:     # smile squint under the eye
+                ctx.move_to(exx - k * erx * 0.6, ey + ery * 1.5 + ry * 0.03)
+                ctx.curve_to(exx - k * erx * 0.1, ey + ery * 2.0 + ry * 0.04, exx + k * erx * 0.5, ey + ery * 1.8 + ry * 0.04, o_, ey + ery * 1.1 + ry * 0.03)
+                ctx.set_line_width(0.35 * u); col(ctx, shade(skin, 0.7), 0.7); ctx.stroke()
         # solid tapered brow
         tilt = {'angry': 0.17, 'serious': 0.06, 'sad': -0.13, 'worried': -0.14, 'shock': -0.04, 'pain': -0.1}.get(e, 0.0)
         by = ey - ry * (0.24 + {'shock': 0.09, 'worried': 0.04, 'angry': -0.035, 'serious': -0.01}.get(e, 0.0))
@@ -3430,7 +3772,7 @@ def _face_ref_upper(ctx, P, O, cx, cy, rx, ry, fo, fx, t, e, phase, gaze, u, ski
         ctx.close_path()
         bcol = '#d9d9d9' if P.hair == 'gray_short' and P.age > 0 else shade(P.hair_color if P.hair != 'bald' else '#1a1110', 0.85)
         col(ctx, bcol); ctx.fill_preserve(); ctx.set_line_width(0.2 * u); col(ctx, INKD, 0.5); ctx.stroke()
-        if P.lashes:
+        if P.lashes and getattr(P, 'eye_style', None) not in MANGA_EYES:
             for j in range(2):
                 a0 = (1.25 + j * 0.18) * PI if k < 0 else (1.75 - j * 0.18) * PI
                 px_ = o_ - k * erx * (0.05 + j * 0.25); py_ = ey - ery * (0.3 + j * 0.7)
@@ -3478,6 +3820,8 @@ def _face_ref_mouth(ctx, P, cx, cy, rx, ry, fo, fx, t, e, phase, talk, u, skin):
     lip = P.lips
     my = cy + ry * 0.66
     LF = getattr(P, 'lip_full', 1.0)
+    _lf, _lw, _lb = LIP_STYLES.get(getattr(P, 'lip_style', None), (1.0, 1.0, 1.0))
+    LF *= _lf
     smile = e in ('happy', 'cheer', 'neutral', 'talk')
     if e == 'shock' and lv is None:
         fill_ellipse(ctx, fx, my + ry * 0.05, rx * 0.17, ry * 0.13, '#4a1414')
@@ -3485,7 +3829,7 @@ def _face_ref_mouth(ctx, P, cx, cy, rx, ry, fo, fx, t, e, phase, talk, u, skin):
         ellipse(ctx, fx, my + ry * 0.05, rx * 0.17, ry * 0.13); ctx.set_line_width(1.1 * u); col(ctx, shade(lip, 0.8)); ctx.stroke()
         return
     if smile or talk or e == 'cheer' or (lv is not None and lv > 0.06):
-        mw = rx * (0.4 if e == 'cheer' else 0.36) * (0.9 + 0.1 * LF)
+        mw = rx * (0.4 if e == 'cheer' else 0.36) * (0.9 + 0.1 * LF) * _lw
         open_ = {'cheer': 0.2, 'happy': 0.15, 'neutral': 0.11}.get(e, 0.13)
         if lv is not None:
             open_ = 0.05 + 0.24 * lv if lv > 0.06 else 0.05
@@ -3526,7 +3870,7 @@ def _face_ref_mouth(ctx, P, cx, cy, rx, ry, fo, fx, t, e, phase, talk, u, skin):
         # upper lip (thin) and fuller lower lip
         ctx.new_path()
         ctx.move_to(fx - mw * 1.02, top_y - lift)
-        ctx.curve_to(fx - mw * 0.5, top_y - ry * 0.07 * LF, fx - mw * 0.12, top_y - ry * 0.075 * LF, fx, top_y - ry * 0.055 * LF)
+        ctx.curve_to(fx - mw * 0.5, top_y - ry * 0.07 * LF, fx - mw * 0.12, top_y - ry * 0.075 * LF, fx, top_y - ry * (0.075 - 0.02 * _lb) * LF)
         ctx.curve_to(fx + mw * 0.12, top_y - ry * 0.075 * LF, fx + mw * 0.5, top_y - ry * 0.07 * LF, fx + mw * 1.02, top_y - lift)
         ctx.curve_to(fx + mw * 0.45, top_y - ry * 0.02, fx - mw * 0.45, top_y - ry * 0.02, fx - mw * 1.02, top_y - lift)
         ctx.close_path(); col(ctx, shade(lip, 0.9)); ctx.fill_preserve(); ctx.set_line_width(0.45 * u); col(ctx, INKD, 0.7); ctx.stroke()
@@ -3536,6 +3880,7 @@ def _face_ref_mouth(ctx, P, cx, cy, rx, ry, fo, fx, t, e, phase, talk, u, skin):
         ctx.curve_to(fx + mw * 0.6, my + ry * open_ * 0.85, fx - mw * 0.6, my + ry * open_ * 0.85, fx - mw * 0.8, my + ry * open_ * 0.6)
         ctx.close_path(); col(ctx, lip); ctx.fill_preserve(); ctx.set_line_width(0.45 * u); col(ctx, INKD, 0.6); ctx.stroke()
         fill_ellipse(ctx, fx, my + ry * (open_ + 0.05), mw * 0.22, ry * 0.015, '#ffffff', 0.35)
+        _lip_finish(ctx, P, fx, my + ry * (open_ + 0.05), top_y - ry * 0.05 * LF, mw, ry, lip)
         # chin dimple
         ctx.move_to(fx - rx * 0.08, my + ry * (open_ + 0.2)); ctx.curve_to(fx - rx * 0.03, my + ry * (open_ + 0.23), fx + rx * 0.03, my + ry * (open_ + 0.23), fx + rx * 0.08, my + ry * (open_ + 0.2))
         ctx.set_line_width(0.4 * u); col(ctx, shade(skin, 0.7), 0.6); ctx.stroke()
@@ -3547,7 +3892,7 @@ def _face_ref_mouth(ctx, P, cx, cy, rx, ry, fo, fx, t, e, phase, talk, u, skin):
         for k in (-1, 1):
             fill_ellipse(ctx, fx + k * rx * 0.56, cy + ry * 0.4, rx * 0.2, ry * 0.09, '#ff8fa3', STYLE.get('blush', 0.2) * 0.8)
     # closed mouth (serious / sad / angry / worried / pain)
-    mw = rx * 0.26 * (0.9 + 0.1 * LF)
+    mw = rx * 0.26 * (0.9 + 0.1 * LF) * _lw
     c = {'sad': -0.08, 'worried': -0.06, 'angry': -0.07, 'serious': -0.025, 'pain': -0.06}.get(e, 0.0)
     ctx.new_path()
     ctx.move_to(fx - mw, my + (-c) * ry * 0.0 - c * ry * 0.5)
@@ -3597,6 +3942,17 @@ def crowd_person(rng):
     if rng.random() < 0.45:                     # pastel crowd members
         import pastels as _PS
         O = _PS.pastel_outfit(O, str(rng.random()))
+    # face variety (user rule 2026-12-06): every face shape, lip shape, ears, more facial hair; cute eyes sometimes
+    P.face_shape = rng.choice(['oval', 'round', 'square', 'heart', 'diamond', 'oblong', 'triangle', 'rectangle'])
+    P.lip_style = rng.choice([None, 'thin', 'full', 'wide', 'small', 'heart', 'bow'] + (['pouty', 'full'] if female else []))
+    P.ear_style = rng.choice([None, None, None, 'small', 'big'])
+    if female and rng.random() < 0.4:
+        P.lip_finish = rng.choice(['gloss', 'matte', 'shimmer'])
+    if rng.random() < 0.2:
+        P.eye_style = rng.choice(['sparkle', 'big_round', 'doe', 'happy_arc', 'shoujo'])
+    if not female and rng.random() < 0.35:
+        P.facial = rng.choice(['chevron', 'handlebar', 'horseshoe', 'pencil', 'soul_patch', 'chin_strap', 'circle', 'van_dyke',
+                               'anchor', 'balbo', 'short_boxed', 'full_beard', 'lumberjack', 'designer_stubble', 'sideburns'])
     return P, O
 
 
