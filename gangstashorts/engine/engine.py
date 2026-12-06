@@ -1325,6 +1325,279 @@ def draw_headgear(ctx, kind, hat, hcol, cx, cy, rx, ry, fo, back, t, phase, _hou
                 ctx.set_line_width(max(0.6, rx * 0.03)); col(ctx, dk, 0.65); ctx.stroke()
 
 
+# ---------------------------------------------------------------- HAIRSTYLES (user rule 2026-12-06)
+# P.hair = one of the classic styles (bald short fade gray_short buzz edgeup waves cornrows curly afro jheri sidepart
+# pixie bun ponytail long long_bangs long_sidepart waves_long locs braids_long) or one below.
+# style -> (base crown drawn by draw_head, hairline height or None)
+HAIR_BASE = {
+    # men / unisex short
+    'crew_cut': ('buzz', 0.46), 'caesar': ('buzz', 0.36), 'undercut': ('fade', 0.5), 'pompadour': ('fade', 0.46),
+    'quiff': ('fade', 0.44), 'mohawk': ('bald', None), 'faux_hawk': ('fade', 0.46), 'slick_back': ('short', 0.5),
+    'curtains': ('short', 0.5), 'spiky': ('short', 0.44), 'twists': ('short', 0.48), 'flat_top': ('fade', 0.42),
+    'high_top': ('fade', 0.42), 'curly_top': ('fade', 0.46), 'comb_over': ('sidepart', 0.5), 'bowl_cut': ('short', 0.3),
+    'receding': ('short', 0.72), 'man_bun': ('short', 0.42), 'top_knot': ('fade', 0.42), 'mullet': ('short', 0.44),
+    'locs_up': ('short', 0.48), 'wolf_cut': ('short', 0.36),
+    # women / unisex longer
+    'bob': ('short', 0.4), 'bob_bangs': ('short', 0.3), 'wavy_bob': ('short', 0.42), 'lob': ('short', 0.42),
+    'long_middle': ('short', 0.5), 'half_up': ('short', 0.46), 'hime': ('short', 0.3), 'shag': ('short', 0.34),
+    'curly_long': ('curly', 0.48), 'pigtails': ('short', 0.46), 'two_braids': ('short', 0.46),
+    'side_braid': ('sidepart', 0.46), 'high_ponytail': ('short', 0.42), 'space_buns': ('short', 0.46),
+    'afro_puffs': ('short', 0.48), 'bantu_knots': ('cornrows', 0.5), 'messy_bun': ('short', 0.44),
+    'beehive': ('short', 0.42), 'finger_waves': ('short', 0.4), 'curtain_bangs_long': ('short', 0.36),
+}
+HAIRSTYLES = ('bald', 'short', 'fade', 'gray_short', 'buzz', 'edgeup', 'waves', 'cornrows', 'curly', 'afro', 'jheri',
+              'sidepart', 'pixie', 'bun', 'ponytail', 'long', 'long_bangs', 'long_sidepart', 'waves_long', 'locs',
+              'braids_long') + tuple(HAIR_BASE)
+
+
+def _hfill(ctx, c, rx, a=0.85):
+    ctx.set_source_rgb(*hx(c)); ctx.fill_preserve()
+    ctx.set_line_width(max(0.8, rx * 0.03)); col(ctx, OUTLINE, a); ctx.stroke()
+
+
+def _braid(ctx, x0, y0, x1, y1, w, c, rx, n=6):
+    # a plait: overlapping slanted ovals down a line, tie at the end
+    for i in range(n):
+        f = (i + 0.5) / n
+        x, y = x0 + (x1 - x0) * f, y0 + (y1 - y0) * f
+        ctx.save(); ctx.translate(x, y); ctx.rotate(0.5 if i % 2 else -0.5)
+        ellipse(ctx, 0, 0, w * 0.62, w * 0.42); _hfill(ctx, c, rx, 0.6); ctx.restore()
+    fill_ellipse(ctx, x1, y1 + w * 0.1, w * 0.3, w * 0.2, '#e63946')
+    ctx.move_to(x1 - w * 0.3, y1 + w * 0.2); ctx.line_to(x1, y1 + w * 0.9); ctx.line_to(x1 + w * 0.3, y1 + w * 0.2); ctx.close_path()
+    _hfill(ctx, c, rx, 0.6)
+
+
+def _bangs(ctx, c, cx, cy, rx, ry, fo, low=0.28):
+    ctx.move_to(cx - rx * 0.92, cy - ry * 0.12)
+    for k in range(9):
+        xx = cx - rx * 0.92 + (k + 0.5) * rx * 1.84 / 9 + fo * rx * 0.3
+        ctx.line_to(xx, cy - ry * (low + 0.05 * (k % 2)))
+    ctx.line_to(cx + rx * 0.92, cy - ry * 0.12); ctx.line_to(cx + rx * 0.92, cy - ry * 0.85)
+    ctx.line_to(cx - rx * 0.92, cy - ry * 0.85); ctx.close_path(); col(ctx, c); ctx.fill()
+
+
+def _curtain(ctx, c, cx, cy, rx, ry, fo, low=0.15):
+    px = cx + fo * rx * 0.3
+    for k in (-1, 1):
+        ctx.move_to(px, cy - ry * 0.95)
+        ctx.curve_to(px + k * rx * 0.25, cy - ry * 0.55, px + k * rx * 0.6, cy - ry * 0.45, cx + k * rx * 0.98, cy - ry * low)
+        ctx.line_to(cx + k * rx * 1.02, cy - ry * 0.7)
+        ctx.curve_to(cx + k * rx * 0.6, cy - ry * 1.0, px + k * rx * 0.2, cy - ry * 1.0, px, cy - ry * 0.95)
+        ctx.close_path(); col(ctx, c); ctx.fill()
+
+
+def _sides(ctx, c, cx, cy, rx, ry, bottom, w=0.46, jag=False):
+    # face-framing side locks from the temple down to `bottom` (in ry units below the centre)
+    for k in (-1, 1):
+        x0 = cx + k * rx * 0.98
+        ctx.move_to(x0 - k * rx * w * 0.5, cy - ry * 0.5)
+        ctx.line_to(x0 - k * rx * w * 0.55, cy + ry * bottom * 0.9)
+        if jag:
+            for j in range(3):
+                ctx.line_to(x0 - k * rx * (w * 0.4 - j * w * 0.35), cy + ry * (bottom + (0.12 if j % 2 == 0 else 0)))
+        else:
+            ctx.curve_to(x0 - k * rx * w * 0.5, cy + ry * (bottom + 0.12), x0 + k * rx * w * 0.5, cy + ry * (bottom + 0.12),
+                         x0 + k * rx * w * 0.55, cy + ry * bottom * 0.9)
+        ctx.line_to(x0 + k * rx * w * 0.5, cy - ry * 0.3)
+        ctx.close_path(); _hfill(ctx, c, rx, 0.5)
+
+
+def hair_behind(ctx, h, c, cx, cy, rx, ry, t, phase):
+    sw = math.sin(t * 2.2 + phase) * rx * 0.05
+    if h in ('bob', 'bob_bangs', 'wavy_bob'):
+        rrect(ctx, cx - rx * 1.14, cy - ry * 0.6, rx * 2.28, ry * 1.3, rx * 0.45); _hfill(ctx, c, rx)
+    elif h in ('lob', 'shag', 'wolf_cut', 'mullet'):
+        bot = {'lob': 1.3, 'shag': 1.35, 'wolf_cut': 1.2, 'mullet': 1.25}[h]
+        w = 0.95 if h == 'mullet' else 1.18
+        ctx.move_to(cx - rx * w, cy - ry * 0.6); ctx.line_to(cx - rx * w - sw, cy + ry * bot)
+        n = 8
+        for j in range(n + 1):
+            ctx.line_to(cx - rx * w + j * rx * 2 * w / n + sw, cy + ry * (bot - (0.18 if j % 2 else 0) * (h != 'lob')))
+        ctx.line_to(cx + rx * w, cy - ry * 0.6); ctx.close_path(); _hfill(ctx, c, rx)
+    elif h in ('long_middle', 'half_up', 'hime', 'curtain_bangs_long'):
+        rrect(ctx, cx - rx * 1.2, cy - ry * 0.6, rx * 2.4, ry * 2.75, rx * 0.8); _hfill(ctx, c, rx)
+        for k in range(5):
+            xx = cx - rx * 0.9 + k * rx * 0.45
+            line(ctx, xx, cy + ry * 0.9, xx + sw, cy + ry * 2.0, max(0.5, rx * 0.02), shade(c, 1.6), 0.35)
+    elif h == 'curly_long':
+        for j in range(6):
+            for k in (-1, 1):
+                for m in range(3):
+                    fill_ellipse(ctx, cx + k * rx * (0.75 + m * 0.28) + sw * (j % 2), cy - ry * 0.3 + j * ry * 0.42, rx * 0.34, rx * 0.3, c)
+        fill_ellipse(ctx, cx, cy + ry * 0.7, rx * 1.2, ry * 1.4, c)
+    elif h == 'high_ponytail':
+        ctx.move_to(cx + rx * 0.15, cy - ry * 1.05)
+        ctx.curve_to(cx + rx * 1.3 + sw, cy - ry * 1.4, cx + rx * 1.75 + sw, cy - ry * 0.3, cx + rx * 1.35 + sw * 2, cy + ry * 1.1)
+        ctx.curve_to(cx + rx * 1.25 + sw, cy + ry * 0.2, cx + rx * 1.05, cy - ry * 0.6, cx + rx * 0.25, cy - ry * 0.7)
+        ctx.close_path(); _hfill(ctx, c, rx)
+    elif h == 'pigtails':
+        for k in (-1, 1):
+            ctx.move_to(cx + k * rx * 0.95, cy - ry * 0.55)
+            ctx.curve_to(cx + k * rx * 1.75, cy - ry * 0.5, cx + k * rx * 1.7 + sw, cy + ry * 0.6, cx + k * rx * 1.45 + sw, cy + ry * 1.25)
+            ctx.curve_to(cx + k * rx * 1.3 + sw, cy + ry * 0.6, cx + k * rx * 1.25, cy - ry * 0.05, cx + k * rx * 0.95, cy - ry * 0.15)
+            ctx.close_path(); _hfill(ctx, c, rx)
+
+
+def hair_front(ctx, h, c, cx, cy, rx, ry, fo, t, phase, back, u, skin):
+    lt, dk = shade(c, 1.6), shade(c, 0.7)
+    sw = math.sin(t * 2.2 + phase) * rx * 0.05
+    if h in ('undercut', 'pompadour', 'quiff'):
+        # long top swept up and back; shaved sides show from the base fade
+        tall = {'undercut': 0.25, 'pompadour': 0.5, 'quiff': 0.4}[h]
+        ctx.move_to(cx - rx * 0.85, cy - ry * 0.45)
+        ctx.curve_to(cx - rx * 0.9, cy - ry * (1.05 + tall), cx + fo * rx * 0.3 + rx * 0.2, cy - ry * (1.25 + tall),
+                     cx + rx * 0.7 + fo * rx * 0.3, cy - ry * (0.95 + tall * 0.6))
+        ctx.curve_to(cx + rx * 0.95, cy - ry * 0.8, cx + rx * 0.9, cy - ry * 0.55, cx + rx * 0.85, cy - ry * 0.45)
+        ctx.close_path(); _hfill(ctx, c, rx)
+        for j in range(3):
+            ctx.move_to(cx - rx * 0.6 + j * rx * 0.2, cy - ry * 0.55)
+            ctx.curve_to(cx - rx * 0.6 + j * rx * 0.2, cy - ry * (1.0 + tall), cx + rx * 0.2 + j * rx * 0.15, cy - ry * (1.1 + tall),
+                         cx + rx * 0.55, cy - ry * (0.9 + tall * 0.5))
+            ctx.set_line_width(max(0.6, rx * 0.03)); col(ctx, lt, 0.45); ctx.stroke()
+    elif h in ('mohawk', 'faux_hawk'):
+        hgt = 0.75 if h == 'mohawk' else 0.35
+        ctx.move_to(cx - rx * 0.28, cy - ry * 0.6)
+        for j in range(7):
+            f = j / 6.0
+            ctx.line_to(cx - rx * 0.28 + f * rx * 0.56 - rx * 0.06, cy - ry * (0.95 + hgt * (1 - abs(f - 0.4))))
+            ctx.line_to(cx - rx * 0.28 + f * rx * 0.56 + rx * 0.04, cy - ry * 0.95)
+        ctx.line_to(cx + rx * 0.28, cy - ry * 0.6); ctx.close_path(); _hfill(ctx, c, rx)
+    elif h == 'slick_back':
+        for j in range(5):
+            x0 = cx - rx * 0.6 + j * rx * 0.3
+            ctx.move_to(x0, cy - ry * 0.52); ctx.curve_to(x0, cy - ry * 0.8, x0 * 0.6 + cx * 0.4, cy - ry * 0.98, cx + (x0 - cx) * 0.4, cy - ry * 1.02)
+            ctx.set_line_width(max(0.6, rx * 0.03)); col(ctx, lt, 0.5); ctx.stroke()
+        fill_ellipse(ctx, cx - rx * 0.3, cy - ry * 0.8, rx * 0.3, ry * 0.08, '#ffffff', 0.25)
+    elif h in ('curtains', 'curtain_bangs_long'):
+        _curtain(ctx, c, cx, cy, rx, ry, fo, 0.1 if h == 'curtains' else 0.0)
+        if h == 'curtain_bangs_long':
+            _sides(ctx, c, cx, cy, rx, ry, 2.0)
+    elif h == 'spiky':
+        ctx.move_to(cx - rx * 1.0, cy - ry * 0.4)
+        for j in range(9):
+            a = math.pi * (1.05 + j * 0.9 / 8)
+            ctx.line_to(cx + math.cos(a) * rx * 1.25, cy - ry * 0.25 + math.sin(a) * ry * 1.05)
+            a2 = a + 0.05
+            ctx.line_to(cx + math.cos(a2 + 0.06) * rx * 0.9, cy - ry * 0.25 + math.sin(a2 + 0.06) * ry * 0.8)
+        ctx.line_to(cx + rx * 1.0, cy - ry * 0.4); ctx.close_path(); _hfill(ctx, c, rx)
+    elif h == 'twists':
+        for i in range(9):
+            x = cx - rx * 0.85 + i * rx * 0.21
+            top = cy - ry * (0.95 + 0.25 * (1 - abs(i - 4) / 4.0))
+            for j in range(4):
+                fill_ellipse(ctx, x + (rx * 0.03 if j % 2 else -rx * 0.03), top + j * ry * 0.13, rx * 0.11, ry * 0.08, c)
+                fill_ellipse(ctx, x, top + j * ry * 0.13 - ry * 0.02, rx * 0.04, ry * 0.02, lt, 0.5)
+    elif h in ('flat_top', 'high_top'):
+        hgt = 0.35 if h == 'flat_top' else 0.75
+        ctx.move_to(cx - rx * 0.88, cy - ry * 0.5); ctx.line_to(cx - rx * 0.86, cy - ry * (0.95 + hgt))
+        ctx.line_to(cx + rx * 0.86, cy - ry * (0.95 + hgt)); ctx.line_to(cx + rx * 0.88, cy - ry * 0.5); ctx.close_path()
+        _hfill(ctx, c, rx)
+        rng_ = random.Random(3)
+        for k in range(30):
+            fill_ellipse(ctx, cx + rng_.uniform(-0.8, 0.8) * rx, cy - ry * rng_.uniform(0.6, 0.9 + hgt), rx * 0.03, rx * 0.03, lt, 0.4)
+    elif h == 'curly_top':
+        for i in range(6):
+            for j in range(2):
+                fill_ellipse(ctx, cx - rx * 0.7 + i * rx * 0.28 + j * rx * 0.12, cy - ry * (0.95 + j * 0.2), rx * 0.22, ry * 0.17, c)
+                fill_ellipse(ctx, cx - rx * 0.72 + i * rx * 0.28 + j * rx * 0.12, cy - ry * (1.0 + j * 0.2), rx * 0.06, ry * 0.04, lt, 0.5)
+    elif h == 'bowl_cut':
+        ctx.move_to(cx - rx * 1.05, cy - ry * 0.05)
+        ctx.curve_to(cx - rx * 1.15, cy - ry * 1.25, cx + rx * 1.15, cy - ry * 1.25, cx + rx * 1.05, cy - ry * 0.05)
+        ctx.line_to(cx + rx * 0.85, cy - ry * 0.05); ctx.line_to(cx + rx * 0.8, cy - ry * 0.3)
+        ctx.line_to(cx - rx * 0.8, cy - ry * 0.3); ctx.line_to(cx - rx * 0.85, cy - ry * 0.05); ctx.close_path(); _hfill(ctx, c, rx)
+    elif h == 'receding':
+        fill_ellipse(ctx, cx - rx * 0.25, cy - ry * 0.68, rx * 0.3, ry * 0.07, '#ffffff', 0.18)   # forehead shine; hairline set by base
+    elif h in ('man_bun', 'top_knot', 'messy_bun', 'beehive', 'half_up', 'locs_up'):
+        if h == 'beehive':
+            ellipse(ctx, cx, cy - ry * 1.05, rx * 0.9, ry * 0.65); _hfill(ctx, c, rx)
+            ctx.arc(cx, cy - ry * 1.05, rx * 0.55, math.pi * 1.1, math.pi * 1.7)
+            ctx.set_line_width(max(0.6, rx * 0.03)); col(ctx, lt, 0.5); ctx.stroke()
+        elif h == 'locs_up':
+            for i in range(-4, 5):
+                line(ctx, cx + i * rx * 0.12, cy - ry * 0.95, cx + i * rx * 0.28 + sw, cy - ry * (1.55 - 0.03 * abs(i)), rx * 0.11, c)
+            fill_rrect(ctx, cx - rx * 0.32, cy - ry * 1.08, rx * 0.64, ry * 0.12, ry * 0.05, '#e9c46a')
+        else:
+            r_ = {'man_bun': 0.3, 'top_knot': 0.22, 'messy_bun': 0.4, 'half_up': 0.26}[h]
+            yy = cy - ry * (1.02 + r_ * 0.6)
+            ellipse(ctx, cx, yy, rx * r_, rx * r_ * 0.85); _hfill(ctx, c, rx)
+            ctx.arc(cx, yy, rx * r_ * 0.55, 0.3, 3.6); ctx.set_line_width(max(0.6, rx * 0.025)); col(ctx, dk, 0.6); ctx.stroke()
+            if h == 'messy_bun':
+                for a_ in (0.4, 1.4, 2.4, 3.6, 5.0):
+                    ctx.move_to(cx + math.cos(a_) * rx * 0.3, yy + math.sin(a_) * rx * 0.3)
+                    ctx.curve_to(cx + math.cos(a_) * rx * 0.5, yy + math.sin(a_) * rx * 0.55, cx + math.cos(a_ + 0.4) * rx * 0.6,
+                                 yy + math.sin(a_ + 0.4) * rx * 0.5, cx + math.cos(a_ + 0.6) * rx * 0.55, yy + math.sin(a_ + 0.6) * rx * 0.62)
+                    ctx.set_line_width(max(0.6, rx * 0.03)); col(ctx, c); ctx.stroke()
+                for k in (-1, 1):   # loose strands by the face
+                    line(ctx, cx + k * rx * 0.85, cy - ry * 0.45, cx + k * rx * 0.92 + sw, cy + ry * 0.35, max(0.7, rx * 0.035), c)
+    elif h in ('bob', 'bob_bangs', 'wavy_bob'):
+        if h == 'bob_bangs':
+            _bangs(ctx, c, cx, cy, rx, ry, fo)
+        _sides(ctx, c, cx, cy, rx, ry, 0.62, 0.5)
+        if h == 'wavy_bob':
+            for k in (-1, 1):
+                for j in range(3):
+                    ctx.arc(cx + k * rx * 0.98, cy - ry * 0.2 + j * ry * 0.3, rx * 0.12, -1.2, 1.2) if k > 0 else \
+                        ctx.arc_negative(cx + k * rx * 0.98, cy - ry * 0.2 + j * ry * 0.3, rx * 0.12, 4.3, 1.9)
+                    ctx.set_line_width(max(0.5, rx * 0.025)); col(ctx, lt, 0.5); ctx.stroke()
+    elif h == 'lob':
+        _sides(ctx, c, cx, cy, rx, ry, 1.15, 0.48)
+    elif h in ('long_middle', 'half_up'):
+        line(ctx, cx + fo * rx * 0.3, cy - ry * 1.0, cx + fo * rx * 0.3, cy - ry * 0.55, max(0.6, rx * 0.025), lt, 0.5)
+        _sides(ctx, c, cx, cy, rx, ry, 1.9, 0.44)
+    elif h == 'hime':
+        _bangs(ctx, c, cx, cy, rx, ry, fo, 0.3)
+        for k in (-1, 1):       # straight cheek-length side locks
+            fill_rrect(ctx, cx + k * rx * 0.86 - rx * 0.2, cy - ry * 0.45, rx * 0.4, ry * 0.95, rx * 0.05, c)
+    elif h in ('shag', 'wolf_cut'):
+        _curtain(ctx, c, cx, cy, rx, ry, fo, 0.2)
+        _sides(ctx, c, cx, cy, rx, ry, 0.95 if h == 'shag' else 0.7, 0.5, jag=True)
+    elif h == 'curly_long':
+        for k in (-1, 1):
+            for j in range(4):
+                fill_ellipse(ctx, cx + k * rx * 0.95, cy - ry * 0.45 + j * ry * 0.33, rx * 0.22, ry * 0.17, c)
+    elif h == 'pigtails':
+        line(ctx, cx + fo * rx * 0.3, cy - ry * 1.0, cx + fo * rx * 0.3, cy - ry * 0.5, max(0.6, rx * 0.025), lt, 0.5)
+        for k in (-1, 1):
+            fill_ellipse(ctx, cx + k * rx * 1.02, cy - ry * 0.5, rx * 0.12, rx * 0.12, '#ff6fae')
+    elif h == 'two_braids':
+        line(ctx, cx + fo * rx * 0.3, cy - ry * 1.0, cx + fo * rx * 0.3, cy - ry * 0.5, max(0.6, rx * 0.025), lt, 0.5)
+        for k in (-1, 1):
+            _braid(ctx, cx + k * rx * 0.95, cy - ry * 0.2, cx + k * rx * 1.05 + sw, cy + ry * 1.6, rx * 0.36, c, rx, 7)
+    elif h == 'side_braid':
+        _s = -1 if fo > 0 else 1
+        _braid(ctx, cx + _s * rx * 0.9, cy - ry * 0.1, cx + _s * rx * 0.75 + sw, cy + ry * 1.7, rx * 0.4, c, rx, 7)
+    elif h == 'high_ponytail':
+        fill_ellipse(ctx, cx + rx * 0.2, cy - ry * 1.0, rx * 0.16, rx * 0.12, '#e63946')
+    elif h == 'space_buns':
+        for k in (-1, 1):
+            ellipse(ctx, cx + k * rx * 0.62, cy - ry * 1.0, rx * 0.32, rx * 0.3); _hfill(ctx, c, rx)
+            ctx.arc(cx + k * rx * 0.62, cy - ry * 1.0, rx * 0.17, 0.3, 3.8)
+            ctx.set_line_width(max(0.6, rx * 0.025)); col(ctx, dk, 0.6); ctx.stroke()
+    elif h == 'afro_puffs':
+        for k in (-1, 1):
+            ellipse(ctx, cx + k * rx * 0.85, cy - ry * 1.0, rx * 0.5, rx * 0.46); _hfill(ctx, c, rx, 0.6)
+            rng_ = random.Random(5 + k)
+            for m in range(12):
+                fill_ellipse(ctx, cx + k * rx * 0.85 + rng_.uniform(-0.35, 0.35) * rx, cy - ry * 1.0 + rng_.uniform(-0.3, 0.3) * rx,
+                             rx * 0.05, rx * 0.04, lt, 0.4)
+            fill_ellipse(ctx, cx + k * rx * 0.5, cy - ry * 0.75, rx * 0.12, rx * 0.08, '#ffd166')
+    elif h == 'bantu_knots':
+        for (dx, dy) in ((-0.55, 0.75), (0.0, 0.95), (0.55, 0.75), (-0.3, 1.05), (0.3, 1.05)):
+            ellipse(ctx, cx + dx * rx, cy - dy * ry - ry * 0.15, rx * 0.17, rx * 0.15); _hfill(ctx, c, rx, 0.6)
+            ctx.arc(cx + dx * rx, cy - dy * ry - ry * 0.15, rx * 0.08, 0.5, 4.0)
+            ctx.set_line_width(max(0.5, rx * 0.02)); col(ctx, lt, 0.5); ctx.stroke()
+    elif h == 'finger_waves':
+        for j in range(3):
+            ctx.move_to(cx - rx * 0.9, cy - ry * (0.5 + j * 0.17))
+            for m in range(4):
+                ctx.rel_curve_to(rx * 0.1, -ry * 0.1, rx * 0.35, ry * 0.1, rx * 0.45, 0)
+            ctx.set_line_width(max(0.6, rx * 0.03)); col(ctx, lt, 0.55); ctx.stroke()
+        for k in (-1, 1):
+            ctx.arc(cx + k * rx * 0.85, cy - ry * 0.25, rx * 0.15, 0, 2 * math.pi); _hfill(ctx, c, rx, 0.6)
+    elif h == 'mullet':
+        pass                        # the long back is drawn by hair_behind
+
+
 GRAPHICS = ['crown', 'star', 'flame', 'mic', 'boombox', 'lightning', 'palm', 'bear', 'roses', 'vinyl', 'wings', 'sneaker']
 
 
@@ -1535,6 +1808,8 @@ def draw_person(ctx, P, O, x, y, h, facing='front', t=0.0, action='stand', expr=
         ctx.restore()
     if P.hair == 'afro':
         fill_ellipse(ctx, 0, head_cy - head_ry * 0.25, head_rx * 1.55, head_ry * 1.3, P.hair_color)
+    if P.hair in HAIR_BASE:
+        hair_behind(ctx, P.hair, P.hair_color, 0.0, head_cy, head_rx, head_ry, t, phase)
 
     # ---------------------------------------------------- legs
     ow = max(1.0, 0.5 * u)
@@ -2419,6 +2694,8 @@ def draw_head(ctx, P, O, cx, cy, rx, ry, facing, t, expr, phase, gaze, talk):
     hc = P.hair_color
     # ------------------------------------------------ hair on head
     hair = P.hair
+    _xh = hair
+    hair, _hl_over = HAIR_BASE.get(hair, (hair, None))
     if back:
         if hair == 'bald':
             fill_ellipse(ctx, cx - rx * 0.3, cy - ry * 0.55, rx * 0.35, ry * 0.18, '#ffffff', 0.18)
@@ -2479,6 +2756,8 @@ def draw_head(ctx, P, O, cx, cy, rx, ry, facing, t, expr, phase, gaze, talk):
                   'locs': 0.55, 'braids_long': 0.55, 'afro': 0.5, 'bun': 0.5, 'ponytail': 0.5,
                   'curly': 0.5, 'waves': 0.42, 'buzz': 0.44, 'edgeup': 0.4, 'jheri': 0.5, 'waves_long': 0.6,
                   'sidepart': 0.46, 'pixie': 0.5, 'long_bangs': 0.4}[hair]
+            if _hl_over is not None:
+                hl = _hl_over
             ctx.move_to(cx - rx * 1.2, cy - ry * 1.2)
             ctx.line_to(cx + rx * 1.2, cy - ry * 1.2)
             ctx.line_to(cx + rx * 1.2, cy - ry * 0.05)
@@ -2613,6 +2892,9 @@ def draw_head(ctx, P, O, cx, cy, rx, ry, facing, t, expr, phase, gaze, talk):
                     fill_ellipse(ctx, cx - rx * 0.85 + i * rx * 0.28, cy - ry * 0.95, rx * 0.2, ry * 0.15, hc)
                 for i in range(4):
                     fill_ellipse(ctx, cx - rx * 0.5 + i * rx * 0.33, cy - ry * 0.98, rx * 0.06, ry * 0.03, '#ffffff', 0.55)
+
+    if _xh in HAIR_BASE:
+        hair_front(ctx, _xh, hc, cx, cy, rx, ry, fo, t, phase, back, u, P.skin)
 
     # hats
     hat = O.get('hat') if O else None

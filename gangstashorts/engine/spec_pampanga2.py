@@ -2,7 +2,7 @@
 # Duo episode: SIR VINCENT (seaman from Pampanga, Kapampangan only) says it FIRST in Kapampangan, then ANDING follows
 # in Tagalog (Batangas). Vincent calls Anding "Sir Andrew"; Anding calls him "Sir Vincent".
 # Facts: sisig popularized in Angeles City by Lucia "Aling Lucing" Cunanan (1970s) from pig heads/ears once thrown
-# away; betute (stuffed frog) and camaru (mole crickets) dishes; Pampanga = Culinary Capital; Giant Lantern Festival
+# away; butete (stuffed frog) and camaru (mole crickets) dishes; Pampanga = Culinary Capital; Giant Lantern Festival
 # (Ligligan Parul), San Fernando = Christmas Capital; San Guillermo Church in Bacolor half-buried by Pinatubo lahar
 # (1990s); Kulitan, the old Kapampangan script. Respectful tone; no jokes about the culture itself.
 PET_SEED = 31
@@ -69,12 +69,12 @@ def sisig_stall(ctx, t):
 
 
 def carinderia(ctx, t):
-    """Kapampangan carinderia: menu board with betute and camaru."""
+    """Kapampangan carinderia: menu board with butete and camaru."""
     vgrad(ctx, 0, 0, W, 1300, [(0, '#fefae0'), (1, '#e9c46a')])
     rect(ctx, 0, 1300, W, H - 1300, '#bc6c25')
     fill_rrect(ctx, 200, 480, 680, 430, 18, '#1b4332'); ctx.set_line_width(14); col(ctx, '#6f4518'); rrect(ctx, 200, 480, 680, 430, 18); ctx.stroke()
     text(ctx, 'MENU NGAYON', 540, 545, 46, '#ffd166')
-    for k, (a, b) in enumerate((('BETUTE', '₱120'), ('CAMARU', '₱100'), ('SISIG', '₱150'), ('TOCINO', '₱90'))):
+    for k, (a, b) in enumerate((('BUTETE', '₱120'), ('CAMARU', '₱100'), ('SISIG', '₱150'), ('TOCINO', '₱90'))):
         y = 625 + k * 70
         text(ctx, a, 300, y, 40, '#ffffff', align='left'); text(ctx, b, 780, y, 40, '#ffffff', align='right')
     rect(ctx, 60, 1080, 960, 220, '#6f4518'); rect(ctx, 50, 1060, 980, 30, '#d4a373')
@@ -196,13 +196,13 @@ def _vb_food(ctx, t):
     _frog(ctx, 360, VBY0 + 230, 1.0, t)
     for k in range(3):
         _cricket(ctx, 680 + (k % 2) * 90, VBY0 + 170 + k * 70, 0.9, t + k)
-    for k, (s, x) in enumerate((('BETUTE', 360), ('CAMARU', 740))):
+    for k, (s, x) in enumerate((('BUTETE', 360), ('CAMARU', 740))):
         fill_rrect(ctx, x - 110, VBY0 + 345, 220, 46, 14, '#ffffff'); text(ctx, s, x, VBY0 + 369, 28, '#9d0208')
 
 
 
 _FOOD = (vb_card(_vb_food, ['#d8f3dc', '#95d5b2', '#2d6a4f'], title='PALAKANG MAY PALAMAN?!', tc='#9d0208',
-                 caption='CULINARY CAPITAL NG PILIPINAS', cc='#1b4332'), 'BETUTE AT CAMARU')
+                 caption='CULINARY CAPITAL NG PILIPINAS', cc='#1b4332'), 'BUTETE AT CAMARU')
 VISION = {
     3: (vb_card(lambda ctx, t: (_rays(ctx, 540, VBY0 + 230, 18, 500, '#ffffff', 0.1, t), _sizzle(ctx, 540, VBY0 + 270, 1.15, t)),
                 ['#ffb703', '#fb8500', '#9d0208'], title='#4 SISIG: GALING ANGELES', tc='#ffffff',
@@ -213,7 +213,7 @@ VISION = {
     7: (vb_card(lambda ctx, t: _church(ctx, 540, VBY1 - 20, 0.45, t, buried=0.5),
                 ['#90e0ef', '#caf0f8', '#e0fbfc'], title='#2 NABAON SA LAHAR', tc='#03045e',
                 caption='SAN GUILLERMO CHURCH, BACOLOR', cc='#03045e'), '#2 BACOLOR'),
-    9: (_FOOD[0], '#1 BETUTE'),
+    9: (_FOOD[0], '#1 BUTETE'),
 }
 VSPAN = {}
 OPEN_LOOP = {1: ('ANG #1, NAKAKAGULAT!', 860), 5: ('2 PA ANG NATITIRA...', 860), 7: ('SUSUNOD: ANG #1!', 860)}
@@ -231,14 +231,14 @@ GROUPS = [
     dict(lines=[2, 3], **stage(_D), bg='sisig_stall', hand=('point',), ex='shock', props=_p_none, title='#4 ANG SISIG'),
     dict(lines=[4, 5], **stage(_D), bg='lantern_night', hand=('point',), ex='happy', props=_p_none, title='#3 GIANT LANTERNS'),
     dict(lines=[6, 7], **stage(_D), bg='bacolor', hand=('point',), ex='shock', props=_p_none, title='#2 NABAONG SIMBAHAN'),
-    dict(lines=[8, 9], **stage(_D), bg='carinderia', hand=('point',), ex='shock', props=_p_none, title='#1 BETUTE AT CAMARU'),
+    dict(lines=[8, 9], **stage(_D), bg='carinderia', hand=('point',), ex='shock', props=_p_none, title='#1 BUTETE AT CAMARU'),
     dict(lines=[10, 11], **stage(_D), bg='pampanga_sunset', hand=('point',), ex='happy', props=_p_none, title='KAKAYANIN MO BA?'),
 ]
 LISTEN, ADDR = auto_social(GROUPS, {0: 'happy', 1: 'smirk', 3: 'shock', 7: 'shock', 9: 'shock', 10: 'happy', 11: 'smirk'})
 HOOK = dict(bg='carinderia', people=[('VINCENT', 360, 1670, H_FRONT, 'r', 'smirk'), ('ANDING', 760, 1670, H_FRONT, 'l', 'shock')],
             props=_p_none, vision=_FOOD, vx=540,
             promise=('PALAKANG MAY PALAMAN?!', 'TOP 4 KAKAIBANG TRIVIA'), rewind='SA PAMPANGA LANG \'YAN...', title='KINAKAIN \'TO?!')
-OUTRO = dict(cta='BETUTE?', cta_sub='kakayanin mo ba? i-comment mo!', banner='SALAMAT SA PANONOOD', title='WAKAS', comment='COMMENT', on='sa')
+OUTRO = dict(cta='BUTETE?', cta_sub='kakayanin mo ba? i-comment mo!', banner='SALAMAT SA PANONOOD', title='WAKAS', comment='COMMENT', on='sa')
 
 
 # ---- hand-offs: the listener hands the explainer a sample while he talks (user rule 2026-12-06)
