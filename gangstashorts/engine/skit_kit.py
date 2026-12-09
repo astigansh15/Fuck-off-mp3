@@ -627,9 +627,25 @@ def _wheel(ctx, x, y, r, t, spd, rim='#adb5bd', tyre='#111'):
 
 
 def _leg(ctx, O, hip, knee, foot, m):
+    """Seated rider leg: tapered thigh + shin in the pants colour with outline, rolled cuff, chunky sneaker on the peg."""
     pc = O.get('pants') or '#1f2a44'
-    line(ctx, hip[0], hip[1], knee[0], knee[1], 0.16 * m, pc); line(ctx, knee[0], knee[1], foot[0], foot[1], 0.14 * m, pc)
-    fill_rrect(ctx, foot[0] - 0.06 * m, foot[1] - 0.05 * m, 0.26 * m, 0.1 * m, 0.04 * m, O.get('shoes') or '#111')
+    ol = '#2b2118'
+    for a, b, w0, w1 in ((hip, knee, 0.19 * m, 0.15 * m), (knee, foot, 0.15 * m, 0.12 * m)):
+        dx, dy = b[0] - a[0], b[1] - a[1]; L = math.hypot(dx, dy) or 1; nx, ny = -dy / L, dx / L
+        pts = [(a[0] + nx * w0 / 2, a[1] + ny * w0 / 2), (b[0] + nx * w1 / 2, b[1] + ny * w1 / 2),
+               (b[0] - nx * w1 / 2, b[1] - ny * w1 / 2), (a[0] - nx * w0 / 2, a[1] - ny * w0 / 2)]
+        poly(ctx, pts, pc); ctx.move_to(*pts[0])
+        for q in pts[1:]:
+            ctx.line_to(*q)
+        ctx.close_path(); ctx.set_line_width(max(1.5, 0.018 * m)); col(ctx, ol); ctx.stroke()
+    fill_ellipse(ctx, knee[0], knee[1], 0.085 * m, 0.085 * m, pc)                     # knee joint
+    line(ctx, knee[0] - 0.05 * m, knee[1] + 0.02 * m, knee[0] + 0.03 * m, knee[1] + 0.05 * m, max(1, 0.01 * m), '#000000', 0.25)
+    sd = 1 if foot[0] >= knee[0] else -1
+    sh = O.get('shoes') or '#111'
+    fill_rrect(ctx, foot[0] - 0.08 * m, foot[1] - 0.03 * m, 0.16 * m, 0.04 * m, 0.01 * m, E.shade(pc, 0.8))   # cuff
+    fill_rrect(ctx, foot[0] - 0.09 * m + sd * 0.03 * m, foot[1], 0.3 * m, 0.11 * m, 0.05 * m, sh)          # sneaker
+    rect(ctx, foot[0] - 0.09 * m + sd * 0.03 * m, foot[1] + 0.09 * m, 0.3 * m, 0.03 * m, '#ffffff')         # sole
+    line(ctx, foot[0] + sd * 0.0 * m, foot[1] + 0.03 * m, foot[0] + sd * 0.1 * m, foot[1] + 0.03 * m, max(1, 0.012 * m), '#ffffff', 0.8)  # laces
 
 
 def grip(ctx, near=None, far=None):
@@ -642,10 +658,16 @@ def grip(ctx, near=None, far=None):
 
 
 def _rider(ctx, P, O, x, y, h, face, t, ex, phase, seat_y, act='steer', grips=None, lean=0.0):
-    """Upper body sitting on seat_y (screen y), leaning toward the bars, both hands on the grips; returns hip point."""
-    drop = seat_y - (y - 0.47 * h)
+    """Upper body sitting on seat_y (screen y), leaning toward the bars, both hands on the grips; returns hip point.
+    The real hip height is measured first (chibi legs are short), so the hips sit exactly on the seat."""
     d = 1 if face != 'l' else -1
-    ctx.save(); ctx.rectangle(0, 0, W, seat_y + 2); ctx.clip()
+    probe = _cairo.Context(_cairo.RecordingSurface(_cairo.CONTENT_COLOR_ALPHA, None))
+    probe.set_matrix(ctx.get_matrix())
+    E.HIPPT.clear()
+    draw_person(probe, P, O, x, y, h, face, t, act, ex, phase=phase)
+    hy = probe.device_to_user(*E.HIPPT['p'])[1] if 'p' in E.HIPPT else y - 0.47 * h
+    drop = seat_y - hy
+    ctx.save(); ctx.rectangle(0, 0, W, seat_y + 0.012 * h); ctx.clip()
     ctx.translate(x, seat_y); ctx.rotate(d * lean); ctx.translate(-x, -seat_y)
     if grips:
         grip(ctx, *grips)
@@ -667,9 +689,7 @@ def ride(ctx, kind, P, O, x, y, h, face, t, ex, phase=0.0, color='#e63946', movi
                 fill_ellipse(ctx, rx - d * (0.3 + p * 0.8) * m, y - 0.35 * m - p * 0.2 * m, (0.05 + p * 0.12) * m, (0.04 + p * 0.1) * m, '#adb5bd', 0.4 * (1 - p))
         _wheel(ctx, rx, y - r, r, t, spd * m); _wheel(ctx, fx, y - r, r, t, spd * m)
         seat_y = y - 0.82 * m + bob
-        bar = (x + d * 0.4 * m, y - 1.06 * m + bob)
-        hip = _rider(ctx, P, O, x - d * 0.2 * m, y + bob, h, 'r' if d > 0 else 'l', t, ex, phase, seat_y,
-                     grips=((bar[0] + d * 0.02 * m, bar[1] + 0.02 * m), (bar[0] - d * 0.06 * m, bar[1])), lean=0.22)
+        bar = (x + d * float(os.environ.get('MOTO_BX', 0.6)) * m, y - float(os.environ.get('MOTO_BY', 1.1)) * m + bob)
         poly(ctx, [(rx, y - r), (x - d * 0.1 * m, y - 0.38 * m), (fx, y - r)], None)
         line(ctx, rx, y - r, x + d * 0.1 * m, y - 0.4 * m, 0.06 * m, '#495057'); line(ctx, x + d * 0.1 * m, y - 0.4 * m, fx, y - r, 0.06 * m, '#495057')
         line(ctx, fx, y - r, x + d * 0.55 * m, y - 1.0 * m + bob, 0.05 * m, '#adb5bd')            # fork
@@ -681,8 +701,10 @@ def ride(ctx, kind, P, O, x, y, h, face, t, ex, phase=0.0, color='#e63946', movi
         poly(ctx, [(-0.25 * m, 0), (0.35 * m, -0.05 * m), (0.42 * m, 0.12 * m), (-0.2 * m, 0.16 * m)], color)   # tank
         rect(ctx, -0.15 * m, 0.02 * m, 0.4 * m, 0.03 * m, '#ffffff', 0.5)
         ctx.restore()
-        fill_ellipse(ctx, x + d * 0.62 * m, y - 0.9 * m + bob, 0.08 * m, 0.07 * m, '#fff3b0')
-        _leg(ctx, O, (hip[0] + d * 0.05 * m, seat_y), (x + d * 0.3 * m, y - 0.6 * m + bob), (x + d * 0.12 * m, y - 0.3 * m), m)
+        hip = _rider(ctx, P, O, x - d * 0.2 * m, y + bob, h, 'r' if d > 0 else 'l', t, ex, phase, seat_y,
+                     grips=((bar[0] + d * 0.02 * m, bar[1] + 0.02 * m), (bar[0] - d * 0.06 * m, bar[1])), lean=0.22)
+        fill_ellipse(ctx, x + d * 0.78 * m, y - 0.76 * m + bob, 0.08 * m, 0.07 * m, '#fff3b0')
+        _leg(ctx, O, (hip[0] - d * 0.02 * m, seat_y - 0.06 * m), (x + d * 0.34 * m, y - 0.74 * m + bob), (x + d * 0.2 * m, y - 0.42 * m), m)
     elif kind == 'bicycle':
         r = 0.32 * m; rx, fx = x - d * 0.55 * m, x + d * 0.55 * m
         _wheel(ctx, rx, y - r, r, t, spd * 0.6 * m, rim='#ced4da'); _wheel(ctx, fx, y - r, r, t, spd * 0.6 * m, rim='#ced4da')

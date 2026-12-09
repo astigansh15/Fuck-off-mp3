@@ -731,6 +731,9 @@ def make_group(gi, G):
                     act = 'shrug'
                 elif _gk == 'hips':
                     act = 'hips'
+            _ao = globals().get('ACT_OVR', {}).get(n)       # spec ACT_OVR = {name: (first_line, last_line, act)} e.g. dancing
+            if _ao and _ao[0] <= li <= _ao[1]:
+                act = _ao[2]
             if hand and n in hand[:2]:
                 a, bwho, kind, amp = hand
                 other = bwho if n == a else a

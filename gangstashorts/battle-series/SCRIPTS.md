@@ -5,11 +5,13 @@ An ORIGINAL underdog battle-rap story set in a snowy Detroit winter. It is not a
 - Each part runs 56-60 s. Parts 1 and 2 end on a cliffhanger; Part 3 ends with THE END.
 - Badge: "FICTIONAL PARODY SKIT • never happened".
 
+**How everyone addresses OG Anding:** each in his own slang. Snoop: "nephew" / "cuz". Wu: "son" / "God" / "boss". Slim: "boss" / "OG". Nobody calls him "King".
+
 **Cast**
 - Eminem as SLIM: Detroit, sarcastic, self-deprecating, hard-working underdog.
 - Method Man as METH, Raekwon as RAE (the Chef) and Ol' Dirty Bastard as DIRTY: Wu-Tang on a broken-down tour bus.
 - Snoop Dogg as SNOOP: the cypher host. He spits an original verse and does the C-walk.
-- ANDING as KING ANDING: the villain and reigning cypher champ, leader of the Red Cap Crew.
+- ANDING as OG ANDING: the villain and reigning cypher champ, leader of the Red Cap Crew.
   - Red cap with plain white "NYC" letters.
   - Speaks Staten Island Wu slang.
   - Ends as a good sport: he gives the book back, hugs Slim and does the subscribe line.
@@ -24,7 +26,7 @@ An ORIGINAL underdog battle-rap story set in a snowy Detroit winter. It is not a
 
 ## PART 1/3 — "THE BOOK" (target 58 s)
 
-**HOOK** (flash-forward, KING ANDING on the final stage, smirking):
+**HOOK** (flash-forward, OG ANDING on the final stage, smirking):
 "Pizza boy, you ain't making it to that stage. Word is bond."
 
 **Scene 1: snowy roadside at night**
@@ -44,12 +46,12 @@ Disco lights; Snoop hosts at the DJ booth and C-walks.
 | Line | Speaker | Delivery | Words |
 |---|---|---|---|
 | 5 | SNOOP | happy | "Welcome to the Motor City Cypher, nephew! Sign-ups right here, fo shizzle." |
-| 6 | KING ANDING | smirk | "Yo! King Anding in the building! Red Cap Crew, son! Who signing up to lose?" |
+| 6 | OG ANDING | smirk | "Yo! OG Anding in the building! Red Cap Crew, son! Who signing up to lose?" |
 | 7 | SLIM | angry | "Me. Slim. Put my name down, Snoop." |
-| 8 | KING ANDING | smirk | "The pizza boy? Word is bond, you gonna freeze like Detroit in December." |
+| 8 | OG ANDING | smirk | "The pizza boy? Word is bond, you gonna freeze like Detroit in December." |
 | 9 | DIRTY | cheer | "Ooh baby, I like the snow! Dirty got your back, Slim!" |
-| 10 | KING ANDING | smirk | Snatches Slim's rhyme notebook: "What's this, a rhyme book? Thanks, pizza boy. It's mine now." |
-| 11 | SLIM | angry | "Yo! Give that back! Every rhyme I got is in there!" |
+| 10 | OG ANDING | smirk | Snatches Slim's rhyme notebook: "What's this, a rhyme book? Thanks, pizza boy. It's mine now." |
+| 11 | SLIM | angry | "Yo, OG! Give that back! Every rhyme I got is in there!" |
 | 12 | METH | serious | "Easy, Slim. A real MC don't need the book. Tomorrow you spit from the heart." |
 
 - CTA: COMMENT "BOOK" for PART 2. TO BE CONTINUED...
@@ -80,7 +82,7 @@ Snoop's verse, then the C-walk.
 | 5 | SNOOP | happy | C-walks across the floor while the crowd cheers: "Round one, Motor City! Slim versus the Red Cap Crew!" |
 | 6 | SLIM | angry | Verse, original: "Ten hours in the cold with a pizza on my back / Tonight I'm deliverin' a whole different track!" |
 | 7 | CROWD | — | "OHHHH!" (SFX cue). |
-| 8 | KING ANDING | angry | "Lucky. But the final is mine. You ain't never beat a king." |
+| 8 | OG ANDING | angry | "Lucky. But the final is mine. You ain't never beat a king." |
 | 9 | SLIM | smirk | "Kings fall, Anding. Ask the snow." |
 
 **Scene 3: final stage**
@@ -104,8 +106,8 @@ Awards-night style: LED wall, spotlights, smoke, phones up. The camera zooms in 
 | Line | Speaker | Delivery | Words |
 |---|---|---|---|
 | 0 | METH | cheer | "Phone flashlights up! Let the people see!" (the crowd lights the stage) |
-| 1 | SNOOP | happy | "Lights back on, the people's way. Final round! King Anding, you first." |
-| 2 | KING ANDING | smirk | Verse, original: "I'm the king of this cold town, crown on my red cap / You a pizza-box poet, go and bring the bread back!" |
+| 1 | SNOOP | happy | "Lights back on, the people's way. Final round! OG Anding, you first." |
+| 2 | OG ANDING | smirk | Verse, original: "I'm the king of this cold town, crown on my red cap / You a pizza-box poet, go and bring the bread back!" |
 | 3 | RAE | shock | "Ooh, that's cold, Chef approved. Slim, you up." |
 | 4 | SLIM | angry | Verse, original: "You stole my book, but my rhymes was never paper / I write 'em on my heart, I'm the Motor City's maker!" |
 | 5 | SLIM | cheer | Verse cont.: "Your crown is a cap and your crew is a rumor / Next time you steal, steal a sense of humor!" |
@@ -116,9 +118,9 @@ Awards-night style: LED wall, spotlights, smoke, phones up. The camera zooms in 
 
 | Line | Speaker | Delivery | Words |
 |---|---|---|---|
-| 8 | KING ANDING | sad | Hands back the notebook: "Word is bond... you earned it. Here's your book, Slim." |
+| 8 | OG ANDING | sad | Hands back the notebook: "Word is bond... you earned it. Here's your book, Slim." |
 | 9 | SLIM | happy | "Keep a page. Hug it out, champ." (They hug.) |
 | 10 | DIRTY | cheer | "Group hug, baby! Dirty loves everybody!" |
-| 11 | KING ANDING | happy | Turns to camera: "Yo, word is bond, subscribe to gangstashorts, son! Peace!" |
+| 11 | OG ANDING | happy | Turns to camera: "Yo, word is bond, subscribe to gangstashorts, son! Peace!" |
 
 - THE END. COMMENT "CHAMP" if you watched all 3.

@@ -1053,6 +1053,9 @@ def draw_footwear(ctx, fx, fy, u, fd, side, color, sole, ow, back=False):
     return True
 
 
+HIPPT = {}
+
+
 def draw_garments(ctx, O, P, u, sh_y, hip_y, shw, hipw, nw, ow, t, back, LF):
     """Overlays drawn on top of the torso: long coat panels, puffer quilting, scarf, swim top."""
     if O.get('coat') and not back:
@@ -2075,6 +2078,7 @@ def draw_person(ctx, P, O, x, y, h, facing='front', t=0.0, action='stand', expr=
     by = -bob * u * 0.4 + 47 * u * (1 - LF)
     hip_y = -47 * u + by
     sh_y = -80 * u + by
+    HIPPT['p'] = ctx.user_to_device(0, hip_y)          # real hip point (riders sit it on the seat)
     neck_y = -83 * u + by
     head_rx = 8.2 * u * (1.0 + (bw - 1) * 0.15) * STYLE['head']
     head_ry = 9.6 * u * (1.0 + (bw - 1) * 0.1) * STYLE['head']

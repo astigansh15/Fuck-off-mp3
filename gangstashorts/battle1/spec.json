@@ -1,0 +1,71 @@
+{
+ "prefix": "gangstashorts_battle1",
+ "badge": "PART 1/3  \u2022  FICTIONAL PARODY SKIT  \u2022  never happened  \u2022  cartoon re-imagining for fun",
+ "hook": {
+  "line": 6,
+  "from": 1.3
+ },
+ "pad": 0.32,
+ "lines": [
+  {
+   "wav": "L00.wav",
+   "who": "EM",
+   "ex": "serious",
+   "text": "Last pizza of the night. Cypher's tomorrow. I win that, I'm outta here."
+  },
+  {
+   "wav": "L01.wav",
+   "who": "ODB",
+   "ex": "cheer",
+   "text": "Yo, pizza man! Our tour bus died in the snow! Dirty need a slice, baby!"
+  },
+  {
+   "wav": "L02.wav",
+   "who": "METH",
+   "ex": "smirk",
+   "text": "Meth, Rae and Dirty, stuck in Detroit. You rap, Slim? You got that look, son."
+  },
+  {
+   "wav": "L03.wav",
+   "who": "EM",
+   "ex": "shock",
+   "text": "Wait... Meth?! Yeah, I rap. The cypher's tomorrow at the roller rink."
+  },
+  {
+   "wav": "L04.wav",
+   "who": "SNOOP",
+   "ex": "happy",
+   "text": "Welcome to the Motor City Cypher, nephew! Sign-ups right here, fo shizzle."
+  },
+  {
+   "wav": "L05.wav",
+   "who": "ANDING",
+   "ex": "smirk",
+   "text": "Yo! OG Anding in the building! Red Cap Crew, son! Who signing up to lose?"
+  },
+  {
+   "wav": "L06.wav",
+   "who": "ANDING",
+   "ex": "smirk",
+   "text": "The pizza boy? Word is bond, you gonna freeze like Detroit in December."
+  },
+  {
+   "wav": "L07.wav",
+   "who": "ANDING",
+   "ex": "smirk",
+   "text": "What's this, a rhyme book? Thanks, pizza boy. It's mine now."
+  },
+  {
+   "wav": "L08.wav",
+   "who": "EM",
+   "ex": "angry",
+   "text": "Yo, OG! Give that back! Every rhyme I got is in there!"
+  },
+  {
+   "wav": "L09.wav",
+   "who": "METH",
+   "ex": "serious",
+   "text": "Easy, Slim. A real MC don't need the book. Tomorrow you spit from the heart."
+  }
+ ]
+}
