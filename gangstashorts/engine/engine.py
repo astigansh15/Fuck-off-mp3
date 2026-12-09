@@ -1941,6 +1941,16 @@ def shirt_graphic(ctx, kind, x, y, r, shirt, t=0.0):
         txt = kind[5:]
         fill_rrect(ctx, x - r * 1.35, y - r * 0.65, r * 2.7, r * 1.3, r * 0.25, acc)
         text(ctx, txt, x, y, r * 0.95, ink if not light else '#ffffff', bold=True)
+    elif kind == 'subscribe':
+        # original LIKE & SUBSCRIBE print: round red play button + bell (generic icons, no platform logo)
+        fill_ellipse(ctx, x, y - r * 1.15, r * 0.42, r * 0.42, '#e63946')
+        poly(ctx, [(x - r * 0.13, y - r * 1.36), (x - r * 0.13, y - r * 0.94), (x + r * 0.22, y - r * 1.15)], '#ffffff')
+        text(ctx, 'LIKE &', x, y - r * 0.42, r * 0.5, ink, bold=True)
+        text(ctx, 'SUBSCRIBE', x, y + r * 0.22, r * 0.46, '#e63946', bold=True)
+        bx, by = x, y + r * 0.95
+        poly(ctx, [(bx - r * 0.3, by + r * 0.18), (bx - r * 0.22, by - r * 0.25), (bx, by - r * 0.38),
+                   (bx + r * 0.22, by - r * 0.25), (bx + r * 0.3, by + r * 0.18)], '#ffbe0b')
+        fill_ellipse(ctx, bx, by + r * 0.24, r * 0.08, r * 0.08, '#ffbe0b')
     elif kind == 'crown':
         pts = [(x - r, y + r * 0.5), (x - r, y - r * 0.3), (x - r * 0.5, y + r * 0.1), (x, y - r * 0.6),
                (x + r * 0.5, y + r * 0.1), (x + r, y - r * 0.3), (x + r, y + r * 0.5)]
