@@ -579,3 +579,11 @@ Old gangstashorts look + the new graphic rules, made with `engine/thumb_v4.py`
 - VIVID COLORS + CHARACTER CONTRAST (user, 2026-12-10, after Ms. Jackson): starting with the NEXT skit, use more vivid, saturated colors (sets, outfits, neon, sky) — no muddy or greyed palettes. Every character must stand out from the background: clothes and skin must contrast with the set behind them (dark set -> bright outfits, bright set -> deeper outfits), add a soft outline/rim light around characters and keep the area behind them calmer/darker than the characters. Check a STILL before rendering: if anyone blends into the set, change the outfit or the set colors.
 
 - THUMBNAIL AS FIRST FRAME (user, 2026-12-10): every video that gets posted shows its std_thumb.py thumbnail as the opening frame WITHOUT affecting the hook: overlay the thumbnail on the first 4 frames only (~0.13 s, ffmpeg overlay enable='lt(n,4)'), copy the audio untouched so the hook still starts at 0:00 and the length does not change. Upload this *_POST.mp4 version, not the plain FINAL.
+
+## NEMOTRON + CLAUDE COLLAB (2026-12-10)
+Two-AI workflow: Nemotron (OpenCode free model) writes text drafts; Claude fact-checks, fixes, builds, and posts.
+- Nemotron: scripts, titles, captions, thumbnail text, ideas — via `bash engine/oc_assist.sh <name> "<task>"`
+- Claude: fact-check, rule-check, fix, Speko TTS, render, thumbnail, rule_check.py, vidIQ, Calendar, repo backup
+- Order: Nemotron draft → Claude checks+fixes → show user → user approves → Claude builds → show still → user approves → Claude posts
+- Nemotron cannot: call Speko/vidIQ/Calendar, render, post, or access the internet during tasks
+- Claude never posts without explicit user approval
