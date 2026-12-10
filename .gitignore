@@ -4,7 +4,7 @@
 *.blend
 *.blend1
 *.wav
-# ...except voice lines, which the Steam Deck needs
+# ...except voice lines for each video
 !*/*/audio/*.wav
 graphify-out/cache/
 
