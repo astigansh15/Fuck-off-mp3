@@ -5,7 +5,7 @@ cues.json: [[time_s, "type", gain_db], ...]   gain_db optional (default per type
 Types (see make()): thunder, rain, moto, moto_rev, car, car_pass, screech, horn, car_door, gun_cock, glass, pop,
        footsteps, knock, keyboard, shutter, radio, heli, boat, skate, bike_bell, murmur, gasp, drumroll, stamp, vinyl, chime,
        rewind, whoosh, siren, crowd, cheer, flash, scratch, gavel, phone, boom, bang, typewriter, cash,
-       heartbeat, impact, riser, ding, paper, door, plane, crickets, tape_stop, beep
+       heartbeat, impact, riser, ding, paper, door, plane, crickets, tape_stop, beep, moo, carabao, boil, tick
 The mix is re-normalized to -14 LUFS / -1.5 dBTP (two-pass loudnorm).
 """
 import sys, os, json, subprocess, wave
@@ -64,7 +64,54 @@ def norm(x, peak=0.9):
     return x / m * peak
 
 
+
+def reson(x, f, bw):
+    """2-pole resonator (formant) at f Hz, bandwidth bw Hz; f may be an array (moving formant)."""
+    f = np.broadcast_to(np.asarray(f, float), x.shape)
+    r = np.exp(-np.pi * bw / SR)
+    y = np.zeros_like(x); y1 = y2 = 0.0
+    c2 = -r * r
+    for i in range(len(x)):
+        c1 = 2 * r * np.cos(2 * np.pi * f[i] / SR)
+        v = x[i] + c1 * y1 + c2 * y2
+        y[i] = v; y2 = y1; y1 = v
+    return y
+
+
+def _moo(d, f0s, f1s, form, breath=0.12):
+    """Bovine call: low glottal buzz with a pitch arc, nasal 'mm' opening into 'ooo' then closing."""
+    n = int(d * SR); u = np.linspace(0, 1, n)
+    f0 = np.interp(u, np.linspace(0, 1, len(f0s)), f0s) * (1 + 0.012 * np.sin(2 * np.pi * 5.5 * u * d))
+    ph = np.cumsum(f0) / SR
+    src = (2 * (ph % 1) - 1) ** 3 + 0.5 * (2 * (ph % 1) - 1)
+    src += breath * noise(d)[:n]
+    o = np.interp(u, [0, .18, .7, 1], [0, 1, 1, .3])            # mouth opening
+    F1 = np.interp(u, np.linspace(0, 1, len(f1s)), f1s)
+    y = (reson(src, F1 * (0.6 + 0.4 * o), 90) + 0.5 * reson(src, form[0] * (0.7 + 0.3 * o), 140)
+         + 0.25 * reson(src, form[1], 220))
+    y += 0.6 * reson(src, 250, 60) * (1 - o)                   # nasal hum at start/end
+    return norm(y * env(n, 0.12, 0.45))
+
+
 def make(kind):
+    if kind == 'moo':                        # domestic cow: mid "mmm-OOO-oh"
+        return _moo(1.7, [118, 150, 158, 140, 112], [420, 520, 560, 480], (900, 2300))
+    if kind == 'carabao':                    # water buffalo: deeper, longer, groaning low call
+        return _moo(2.4, [78, 92, 96, 88, 70], [330, 400, 420, 360], (720, 2000), breath=0.2)
+    if kind == 'boil':                       # pot simmering: random bubble blips over a soft hiss (4 s)
+        d = 4.0; n = int(d * SR); y = lp(noise(d), 0.02) * 0.25
+        t = np.arange(int(0.05 * SR)) / SR
+        for k in range(55):
+            i = int(rng.uniform(0, d - 0.06) * SR); f = rng.uniform(250, 700)
+            b = np.sin(2 * np.pi * (f + 900 * t) * t) * np.exp(-t * 70)
+            y[i:i + len(b)] += b * rng.uniform(0.3, 1)
+        return norm(y * env(n, 0.3, 0.6))
+    if kind == 'tick':                       # clock ticking (3 s)
+        d = 3.0; y = np.zeros(int(d * SR)); t = np.arange(int(0.015 * SR)) / SR
+        for k in range(6):
+            f = 3200 if k % 2 == 0 else 2600
+            b = np.sin(2 * np.pi * f * t) * np.exp(-t * 400); i = int(k * 0.5 * SR); y[i:i + len(b)] += b
+        return norm(y)
     if kind == 'rewind':
         # tape rewind: fast warbling pitch rising squeal + chattering noise + tape stop click
         d = 1.1
@@ -309,7 +356,7 @@ DEFAULT_DB = dict(rewind=-15, tape_stop=-17, whoosh=-20, riser=-20, siren=-21, c
                   paper=-20, door=-17, plane=-21, beep=-22, hydraulic=-20,
                   thunder=-13, rain=-27, moto=-19, moto_rev=-18, car=-22, car_pass=-20, screech=-20, horn=-21, car_door=-18,
                   gun_cock=-16, glass=-20, pop=-17, footsteps=-21, knock=-16, keyboard=-22, shutter=-19, radio=-21, heli=-21,
-                  boat=-22, skate=-22, bike_bell=-21, murmur=-27, gasp=-21, drumroll=-19, stamp=-16, vinyl=-25, chime=-20)
+                  boat=-22, skate=-22, bike_bell=-21, murmur=-27, gasp=-21, drumroll=-19, stamp=-16, vinyl=-25, chime=-20, moo=-15, carabao=-14, boil=-24, tick=-20)
 
 
 def read(fn):

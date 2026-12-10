@@ -37,6 +37,11 @@ PINOY = {
     'VINCENT': (Person('#a8724c', 'buzz', '#121010', heritage=FIL, build=0.88, height=1.03),
                 _O(shirt='#f4f6fb', pants='#f4f6fb', shoes='#111111', sleeves='long', collar=True,
                    hat=('police', '#ffffff'), fit='slim', acc=('epaulette_captain', 'gold_buttons'), tag='VINCENT')),
+    # MAMA (user's mother, drawn from the user's reference photo, 2026-12-10): from Davao, heavy Davao Visayan accent;
+    # calls ANDING and SHI "Nak". Short dark wavy bob, warm smile, olive-green short-sleeve top, black wide-leg pants,
+    # black sneakers with white soles. Respectful, loving cartoon only; tag 'MAMA LIZA' (user, 2026-12-10).
+    'MAMA': (Person('#b98057', 'wavy_bob', '#1a1210', female=True, heritage=FIL, build=1.02, age=1, height=0.95),
+             _O(shirt='#4f4a2c', pants='#141414', shoes='#141414', fit='baggy', tag='MAMA LIZA')),
     # President Bongbong Marcos - neat side-parted black hair, barong Tagalog, Ilocos abel-weave sash pin.
     'BBM': (Person('#d2a37c', 'sidepart', '#16110d', heritage=FIL, build=1.0),
             _O(shirt='#f4ecd8', pants='#1b1b1b', shoes='#111111', sleeves='long', collar=True,

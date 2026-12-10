@@ -27,6 +27,52 @@ LAY['host3'] = [(250, 1660, 420), (560, 1650, 410), (830, 1640, 400)]
 LAY['host4'] = [(210, 1660, 400), (450, 1650, 390), (670, 1650, 380), (880, 1640, 380)]
 
 
+PRESENTER = Person('#c68642', 'short', '#2b1d14', heritage='white', build=1.05)
+O_PRESENTER = O_(shirt='#ffffff', jacket='#111111', pants='#111111', shoes='#111111', tie='#111111', tag='PRESENTER', collar=True)
+STAGEHAND = Person('#e0ac69', 'curly', '#3d2314', heritage='white', build=1.0)
+O_STAGEHAND = O_(shirt='#343a40', pants='#212529', shoes='#111111', hat=('cap', '#111111'), tag='STAGEHAND')
+for _n, _pc in (('PRESENTER', (PRESENTER, O_PRESENTER)), ('STAGEHAND', (STAGEHAND, O_STAGEHAND))):
+    CAST[_n] = _pc
+    if _n not in ORDER:
+        ORDER.append(_n)
+LAY['two'] = [(330, 1655, 440), (750, 1655, 440)]
+LAY['three'] = [(270, 1650, 420), (540, 1660, 430), (810, 1650, 420)]
+LAY['five_s'] = [(200, 1640, 360), (370, 1655, 370), (540, 1665, 375), (710, 1655, 370), (880, 1640, 360)]
+LAY['one'] = [(540, 1660, 460)]
+LAY['anding_end'] = [(330, 1665, 470)]
+
+
+def sub_banner(ctx, t, tg, li=None, pos=None):
+    """OG Anding, silent, holds a waving LIKE & SUBSCRIBE banner flag on a pole at his side (original icons, no platform logo)."""
+    x, y, h = (pos or {}).get('ANDING', (330, 1665, 470))
+    px, top, bot = x + 0.24 * h, y - 1.55 * h, y - 0.3 * h
+    line(ctx, px, top, px, bot, 12, '#6f4518'); fill_ellipse(ctx, px, top - 8, 14, 14, '#ffd60a')
+    fw, fh = 420, 210
+    ctx.save(); ctx.new_path()
+    ctx.move_to(px, top)
+    for k in range(0, fw + 1, 20):
+        ctx.line_to(px + k, top + 16 * math.sin(k / 70 - t * 5) * k / fw)
+    for k in range(fw, -1, -20):
+        ctx.line_to(px + k, top + fh + 16 * math.sin(k / 70 - t * 5) * k / fw)
+    ctx.close_path(); col(ctx, '#e63946'); ctx.fill_preserve(); ctx.set_line_width(6); col(ctx, '#ffffff'); ctx.stroke()
+    ctx.restore()
+    cx, cy = px + fw / 2, top + fh / 2 + 5 * math.sin(t * 5)
+    fill_rrect(ctx, cx - 175, cy - 70, 66, 48, 14, '#ffffff')
+    poly(ctx, [(cx - 152, cy - 60), (cx - 152, cy - 32), (cx - 126, cy - 46)], '#e63946')
+    text(ctx, 'LIKE &', cx + 20, cy - 44, 44, '#ffffff', outline='#7a0010', ow=5)
+    text(ctx, 'SUBSCRIBE', cx, cy + 30, 58, '#ffd60a', outline='#7a0010', ow=6)
+    bx, by = cx + 165, cy - 46
+    poly(ctx, [(bx - 18, by + 12), (bx - 13, by - 14), (bx, by - 22), (bx + 13, by - 14), (bx + 18, by + 12)], '#ffd60a')
+    fill_ellipse(ctx, bx, by + 17, 5, 5, '#ffd60a')
+
+
+def philly_home(ctx, t):
+    """Philly living room, 1989: the TV shows the awards; nobody from the winning duo is there."""
+    living_room(ctx, t)
+    tv_set(ctx, 540, 900, 380, 270, t, live=True, screen='#370617')
+    trophy(ctx, 540, 960, 90, t, glow=False)
+
+
 def _floor(ctx, c1='#2b2d42', c2='#3a3d5c', y0=1300):
     rect(ctx, 0, y0, W, H - y0, c1)
     for k in range(11):
@@ -113,9 +159,9 @@ def awards_big(ctx, t):
     _floor(ctx, '#14213d', '#1d3557')
 
 
-BG.update(myth_desk=myth_desk, awards=awards, backstage=backstage, philly=philly, queens=queens, awards_big=awards_big)
-SET_WEATHER.update(myth_desk=None, awards=None, backstage=None, philly='clear', queens='clear', awards_big=None)
-SET_SFX.update(myth_desk=None, awards='crowd', backstage=None, philly='car_pass', queens='car_pass', awards_big='crowd')
+BG.update(philly_home=philly_home, myth_desk=myth_desk, awards=awards, backstage=backstage, philly=philly, queens=queens, awards_big=awards_big)
+SET_WEATHER.update(philly_home=None, myth_desk=None, awards=None, backstage=None, philly='clear', queens='clear', awards_big=None)
+SET_SFX.update(philly_home=None, myth_desk=None, awards='crowd', backstage=None, philly='car_pass', queens='car_pass', awards_big='crowd')
 
 
 def _vb_notv(ctx, t):
@@ -159,23 +205,28 @@ SLANG = {5: ('BOYCOTT', '= stay away on purpose', 'PHILLY'), 9: ('THE STAGE', '=
 VISION = {1: (_vb_notv, 'THE TWIST'), 6: (_vb_boycott, 'WHO STAYED HOME'), 10: (_vb_busted2, 'THE TRUTH')}
 VSPAN = {}
 OPEN_LOOP = {4: ('WHERE WAS THE WINNER?', 640), 7: ('WHAT HAPPENED NEXT?', 640)}
+VO = ('NARR',)
 GROUPS = [
-    dict(lines=[0, 1], cast=['NARR'], lay='host', bg='myth_desk', hand=('point',), ex='smirk', title='MYTH BUSTED #2'),
-    dict(lines=[2, 3], cast=['NARR'], lay='host', bg='awards', hand=(), ex='happy', title='FEBRUARY 22, 1989'),
-    dict(lines=[4], cast=['NARR'], lay='host', bg='backstage', hand=(), ex='serious', title='OFF CAMERA'),
-    dict(lines=[5], cast=['NARR', 'JAZZYJEFF', 'FRESHPRINCE'], lay='host3', bg='philly', hand=(), ex='serious', title='PHILADELPHIA'),
-    dict(lines=[6], cast=['NARR', 'LLCOOLJ', 'SALT', 'PEPA'], lay='host4', bg='queens', hand=(), ex='serious', title='ALSO NOMINATED'),
-    dict(lines=[7], cast=['NARR', 'JAZZYJEFF', 'FRESHPRINCE'], lay='host3', bg='awards', hand=(), ex='cheer', title='THE WINNERS'),
-    dict(lines=[8, 9], cast=['NARR'], lay='host', bg='awards_big', hand=(), ex='happy', title='THE NEXT YEAR'),
-    dict(lines=[10, 11], cast=['NARR', 'ANDING'], lay='host2', bg='myth_desk', hand=('point',), ex='smirk', title='MYTH BUSTED'),
+    dict(lines=[0, 1], cast=['JAZZYJEFF', 'FRESHPRINCE', 'NARR'], vo=VO, lay='two', bg='awards', hand=(), ex='happy', title='MYTH BUSTED #2'),
+    dict(lines=[2, 3], cast=['PRESENTER', 'NARR'], vo=VO, lay='one', bg='awards', hand=(), ex='happy', title='FEBRUARY 22, 1989'),
+    dict(lines=[4], cast=['STAGEHAND', 'NARR'], vo=VO, lay='one', bg='backstage', hand=(), ex='serious', title='OFF CAMERA'),
+    dict(lines=[5], cast=['JAZZYJEFF', 'FRESHPRINCE', 'NARR'], vo=VO, lay='two', bg='philly', hand=(), ex='serious', title='PHILADELPHIA'),
+    dict(lines=[6], cast=['LLCOOLJ', 'SALT', 'PEPA', 'NARR'], vo=VO, lay='three', bg='queens', hand=(), ex='serious', title='ALSO NOMINATED'),
+    dict(lines=[7], cast=['JAZZYJEFF', 'FRESHPRINCE', 'NARR'], vo=VO, lay='two', bg='philly_home', hand=(), ex='cheer', title='THE WINNERS'),
+    dict(lines=[8, 9], cast=['LLCOOLJ', 'SALT', 'JAZZYJEFF', 'FRESHPRINCE', 'PEPA', 'NARR'], vo=VO, lay='five_s', bg='awards_big', hand=(),
+         ex='happy', title='THE NEXT YEAR'),
+    dict(lines=[10, 11], cast=['ANDING', 'NARR'], vo=VO, lay='anding_end', bg='myth_desk', hand=(), ex='happy', title='MYTH BUSTED',
+         front=sub_banner),
 ]
-ACT_OVR = {'FRESHPRINCE': (7, 7, 'dance'), 'JAZZYJEFF': (7, 7, 'dance'), 'ANDING': (11, 11, 'dance')}
+ACT_OVR = {'FRESHPRINCE': (7, 9, 'dance'), 'JAZZYJEFF': (7, 7, 'dance'), 'SALT': (9, 9, 'dance'), 'PEPA': (9, 9, 'dance'),
+           'PRESENTER': (2, 3, 'present'), 'STAGEHAND': (4, 4, 'walk')}
 LISTEN = {}
 for _G in GROUPS:
     for _i in _G['lines']:
-        LISTEN[_i] = {c: {5: 'smirk', 6: 'serious', 7: 'cheer', 11: 'happy'}.get(_i, _G['ex']) for c in _G['cast'] if c != 'NARR'}
-ADDR = {i: 'viewer' for G in GROUPS for i in G['lines']}      # the host talks straight to the camera
-HOOK = dict(bg='awards', people=[('NARR', 540, 1660, 460, 'front', 'shock')],
+        LISTEN[_i] = {c: {1: 'shock', 5: 'smirk', 6: 'serious', 7: 'cheer', 10: 'smirk', 11: 'happy'}.get(_i, _G['ex'])
+                      for c in _G['cast'] if c != 'NARR'}
+ADDR = {i: None for G in GROUPS for i in G['lines']}
+HOOK = dict(bg='awards', people=[('JAZZYJEFF', 330, 1655, 440, 'front', 'shock'), ('FRESHPRINCE', 750, 1655, 440, 'front', 'shock')],
             vision=None, vx=540, promise=('THE FIRST RAP GRAMMY', 'NEVER MADE IT TO TV?!'), rewind='LET ME EXPLAIN...',
             title='MYTH BUSTED #2')
 OUTRO = dict(cta='MYTH #3', cta_sub='comment the next myth!', banner='MYTH BUSTED!', title='MYTH BUSTED')

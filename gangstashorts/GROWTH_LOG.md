@@ -32,3 +32,7 @@
 | 2026-12-10 00:21 UTC | TikTok 392 followers / 2,011 likes / 139 videos | Post check 'How hip hop saved kids': YouTube live https://www.youtube.com/watch?v=ZlW41NM5owk ; TikTok slot moved to Dec 11 00:00Z (scheduled); Facebook cancelled/failed (reconnectRequired, FB not used for gangstashorts) |
 
 - 2026-12-10 02:12 UTC: Motor City Cypher Part 1 uploaded to YouTube https://www.youtube.com/watch?v=mbC9duJ6pac (private until Dec 11 01:00Z / 9 AM UTC+8); TikTok scheduled Dec 16 00:00Z (8 AM UTC+8).
+| 2026-12-10 11:18 (UTC+8) | ANDINGTV FB Reel: Sagada Hanging Coffins (Kuya Elgin + Anding) published now, vidIQ post c90a163d, https://www.facebook.com/reel/1600210632144589 | calendar green |
+- 2026-12-10 ~17:10 UTC+8 | Motor City Cypher Part 2 scheduled: YT https://www.youtube.com/watch?v=nu53xiv6a_8 (public Dec 12 9 AM), TikTok Dec 17 8 AM (vidIQ 24987ab5)
+- 2026-12-10 ~17:10 UTC+8 | Motor City Cypher Part 3 FINALE scheduled: YT https://www.youtube.com/watch?v=vB6drF77mtc (public Dec 13 9 AM), TikTok Dec 18 8 AM (vidIQ 28ae73af)
+- 2026-12-10 ~17:10 UTC+8 | ANDINGTV Bulcachong re-scheduled with "ni Babe" fix (59.9 s), FB Reels Dec 10 8 PM (vidIQ 0279cc9d)

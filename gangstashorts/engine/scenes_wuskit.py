@@ -685,18 +685,21 @@ def make_group(gi, G):
         cur = ln['who']
         people = []
         PROPN.clear()
+        _vo = G.get('vo', ())          # voice-only speakers (narrator heard, never drawn)
         for n in G['cast']:
-            if n in G.get('custom', ()):
+            if n in G.get('custom', ()) or n in _vo:
                 continue
             x, y, h = pos[n]
             # the speaker keeps his natural size and spot (no growing / stepping forward while talking)
             y2, h2 = y, h
             act, ex = 'stand', LISTEN.get(li, {}).get(n, G['ex'])
-            sx = pos[cur][0]
+            sx = pos[cur][0] if cur in pos else W / 2
             if n == cur:    # the speaker turns to the person he is talking to (3/4 view so the lip sync still reads)
                 tgt = ADDR.get(li)
                 tx = pos[tgt][0] if tgt in pos else ({'door_l': 0, 'door_r': W}.get(tgt, x))
                 face = 'r' if tx > x + 5 else ('l' if tx < x - 5 else 'front')
+            elif cur in _vo:    # narrator talking: the cast faces the viewer
+                face = 'front'
             else:           # listeners turn to the speaker
                 face = 'r' if sx > x + 5 else ('l' if sx < x - 5 else 'front')
             if G.get('knock') == n:      # banging on the door, fist hits on every thud
@@ -776,7 +779,7 @@ def make_group(gi, G):
                 ln_b = dict(ln, start=LINES[span[0]]['start'], end=LINES[span[1]]['end'])
             else:
                 ln_b = ln
-            vision_bubble(ctx, t, tg, ln_b, pos[cur][0], *VISION[li])
+            vision_bubble(ctx, t, tg, ln_b, pos[cur][0] if (cur in pos and cur not in _vo) else W / 2, *VISION[li])
         sl = SLANG.get(li)
         if sl and ls < 3.8 and not FREEZE.get('novb'):
             ctx.save(); ctx.translate(0, -190 if vb_on else 0)

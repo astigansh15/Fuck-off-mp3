@@ -555,3 +555,17 @@ Old gangstashorts look + the new graphic rules, made with `engine/thumb_v4.py`
 - CALENDAR GREEN FOR NEW SKITS (user, 2026-12-10): every new skit post (TikTok or YouTube) goes on Google Calendar in GREEN (colorId 10, Basil), 15 min, popup 30 min. Other posts keep colorId 3.
 
 - CALENDAR ORANGE FOR MYTHS (user, 2026-12-10): every Myth Busted / Hip-Hop Myths post goes on Google Calendar in ORANGE (colorId 6, Tangerine), 15 min, popup 30 min. New skits = green (10); other posts = colorId 3.
+
+- MYTH BUSTED: VOICE-ONLY HOST (user, 2026-12-10): the Myth Busted narrator is NEVER shown on screen, only heard (spec GROUPS vo=('NARR',), NARR last in cast). The FEATURED ARTISTS appear as characters in every scene, with all the backgrounds and situations the narration needs (fictional extras like PRESENTER/STAGEHAND for unnamed people). At the end OG ANDING appears SILENT (no lines) carrying a waving LIKE & SUBSCRIBE banner flag on a pole (original play icon + bell, no platform logo). Replaces the on-screen host of the Myth #2 first draft.
+
+- ACCURATE ANIMALS (user, 2026-12-10): animals in vision bubbles and scenes are drawn as accurate, recognisable animals (true anatomy: body shape, horns, ears, legs with hooves/paws, tail), never blobs or stick shapes. Reusable library engine/animals.py (carabao, cow; add more there).
+
+- NO UNNECESSARY MOVES (user, 2026-12-10): characters do NOT dance or make extra moves/gestures that the story does not need. Default: no dancing (no ACT_OVR 'dance'), no hand-off point/tap moves (hand=()), no automatic talking gestures (no_gesture=True). They stand naturally, lip-sync, and turn to whoever is speaking. A move is used only when the script calls for it (e.g. carrying something, pointing at a specific thing).
+
+- ANDING TRANSLATES BISAYA (user, 2026-12-10): In ANDINGTV skits with Bisaya/Visayan speakers (Mama Liza, Shi), Mama and Shi speak ONLY Bisaya narration; strict turn order MAMA -> ANDING -> SHI -> ANDING -> MAMA -> ANDING ... (never two Bisaya lines in a row); Anding explains EVERY Bisaya line in Tagalog right after it ("Sabi ni Mama...", "Ibig sabihin..."), so Tagalog viewers understand everything. No Bisaya line is left untranslated; the closer is Anding's Tagalog explanation + comment ask.
+
+- BATTLE CROWD (user, 2026-12-10): every rap battle / cypher scene has a packed crowd of fans watching (cheering, clapping, hands up) plus crowd SFX: cheers after each bar, gasps at reveals, big cheer for the winner.
+
+- HUMAN WORLD ONLY (user, 2026-12-10): every character, crowd and extra is HUMAN. Never use the old cow-style helpers (crowd_person, crowd_backs, cows.py) for people; use human Person/O_ fans (spec_battle_common._fan). Check render frames for cow heads before sending.
+
+- RE-RECORDED LINE = CLEAR ITS CACHE (2026-12-10): when a line wav is replaced, delete its key from <dir>/wx.json (or set "redo": true) before skit_build, or the old subtitle and timing are reused. Always check a still of the fixed line before posting.

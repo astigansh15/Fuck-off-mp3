@@ -124,3 +124,45 @@ def auto_social(groups, mood=None):
 BG.update(snow_road=snow_road, rink=rink)
 SET_WEATHER.update(snow_road='snow', rink=None)
 SET_SFX.update(snow_road='car_pass', rink='crowd')
+
+
+_FSK = ('#f1c27d', '#8d5524', '#c68642', '#e0ac69', '#3b2219', '#ffdbac', '#a0673f', '#6b4226')
+_FHR = ('long', 'fade', 'bun', 'curly', 'locs', 'ponytail', 'short', 'braids_long', 'afro', 'buzz', 'waves', 'pixie')
+_FHC = ('#2b1d14', '#0d0907', '#3d2314', '#7a4a2a', '#e9c46a', '#1a1110')
+_FSH = ('#457b9d', '#2a9d8f', '#e76f51', '#6d597a', '#264653', '#bc6c25', '#e63946', '#ffd166', '#f1faee', '#8338ec')
+
+
+def _fan(rng):
+    """A human fan in the battle crowd (never the cow-style crowd_person)."""
+    hr = rng.choice(_FHR)
+    try:
+        P = Person(rng.choice(_FSK), hr, rng.choice(_FHC), heritage=rng.choice(('white', 'black', 'latino', 'east_asian')))
+    except Exception:
+        P = Person(rng.choice(_FSK), 'short', rng.choice(_FHC), heritage='white')
+    P.female = hr in ('long', 'bun', 'ponytail', 'braids_long', 'pixie')
+    hat = rng.choice((None, None, ('beanie', '#e63946'), ('cap', '#111111'), ('beanie', '#ffd166'), ('cap', '#1d3557')))
+    O = O_(shirt=rng.choice(_FSH), jacket=rng.choice((None, '#1d3557', '#3a5a40', '#22223b', '#9d0208')),
+           pants=rng.choice(('#2b2d42', '#3d405b', '#1b263b')), shoes='#111111', hat=hat, fit='baggy')
+    return P, O
+
+
+def _audience(ctx, t, seed=77):
+    """Battle crowd (user 2026-12-10): two packed rows of fans facing the battle, cheering, clapping, hands up."""
+    rng = random.Random(seed)
+    acts = ('cheer', 'clap', 'hands_up', 'cheer', 'stand', 'clap')
+    for row, (y, h, n) in enumerate(((1250, 230, 12), (1345, 265, 10))):
+        for i in range(n):
+            P, O = _fan(rng)
+            x = 45 + i * (990 / (n - 1)) + (row * 40) + rng.uniform(-14, 14)
+            draw_person(ctx, P, O, x, y, h, 'front', t, acts[(i + row * 3) % len(acts)], 'happy', phase=i * 0.7 + row)
+
+
+def battle_rink(ctx, t):
+    """The roller-rink cypher with a packed crowd watching the battle."""
+    rink(ctx, t)
+    _audience(ctx, t)
+
+
+BG.update(battle_rink=battle_rink)
+SET_WEATHER.update(battle_rink=None)
+SET_SFX.update(battle_rink='crowd')
