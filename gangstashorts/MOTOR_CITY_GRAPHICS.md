@@ -82,7 +82,121 @@ Exec chain: `spec_battleN.py` → `spec_battle_common.py` → `spec_compton_comm
 
 ---
 
-## 5. Source: `engine/spec_battle_common.py` (the Motor City sets)
+## 5. Characters
+
+![Main cast](motorcity_graphics/characters_lineup.png)
+
+All drawn by `engine.draw_person(ctx, P, O, x, feet_y, h, facing, t, action, expression)`. Each character is a pair: `P` is the **Person** (body and face) and `O` is the **outfit** dict. The five real artists come from the iconic library (`engine/iconic.py`, loaded with `use_iconic('EM','ODB','METH','RAE','SNOOP')`). OG ANDING is the channel's own original character. He is defined in `spec_battle_common.py`.
+
+### 5.1 Main cast
+
+| Key | Tag on screen | Called (NICK) | Role in the story | Skin / hair | Build | Real height → `P.height` | Outfit |
+|---|---|---|---|---|---|---|---|
+| `EM` | EMINEM | Slim | pizza rider, the hero | `#f1c27d` / bleached buzz `#f3e9b5`, blue eyes `#3a6ea5` | 1.0 | 68 in → 0.972 | white tee, baggy denim `#3d5a80`, white shoes, **silver** chain |
+| `ODB` | OL' DIRTY | Dirty | Wu crew | `#4f2c1d` / long braids, goatee | 1.05 | 69 in → 0.986 | charcoal tee `#2b2b2b`, black pants, tan boots `#d4a373`, gold chain |
+| `METH` | METHOD MAN | Meth | Wu crew | `#6b3e26` / cornrows | 1.15 | 72 in → 1.028 | grey hoodie `#8d99ae` (long sleeves), black pants, tan boots, gold chain |
+| `RAE` | RAEKWON | Rae | Wu crew | `#6b3e26` / short, full beard | 1.1 | 69 in → 0.986 | navy **satin** jacket `#1d3557` over grey `#3a3a3a`, tan boots, gold chain |
+| `SNOOP` | SNOOP DOGG | Snoop | hosts the rink cypher | `#6b3e26` / long braids, goatee | 0.78 (slim) | 76 in → 1.084 | blue **flannel** `#1d4e89` buttoned to the collar, khakis `#c2a878`, white shoes |
+| `ANDING` | OG ANDING | OG | villain (Red Cap Crew), steals Slim's rhyme book | `#a8744f` / short `#151010`, glasses, east-asian features | 1.05 | — → 1.0 | red jacket `#b5121b` over black tee, red **NYC** cap (`cap_text`, Anton font), baggy denim `#3d405b`, brown leather boots, gold chain |
+
+Rules these follow:
+- **Height:** `P.height = 1 + (inches - 70) * 0.014`, from the artist's real height (`HEIGHT_IN`). **Build** is body width (`BUILD` overrides, e.g. Snoop 0.78).
+- **Iconic look:** each artist wears one look from a famous era (Slim Shady white tee, Doggystyle flannel, Wu-era hoodies). No real logos and no brand marks. The tag shows the stage name.
+- **Heritage:** the face structure (nose width, lip fullness, eye opening) comes from `HERITAGE[heritage]`. It is subtle and never a caricature.
+- **NICK:** this is what the other characters call each one in dialogue (e.g. "Slim", "Dirty", "OG").
+- **PALETTE = 'none':** the real artists keep their own colours. The palette recolouring used in other skits is off here.
+
+### 5.2 Street extras (snow road / city)
+
+![Street extras](motorcity_graphics/extras_lineup.png)
+
+`_EXTRAS` holds six fixed walkers with a seed of 21: mixed skin tones; long, fade, bun, curly, locs and ponytail hair; jackets in navy, olive, brown, midnight, deep red and forest; and some beanies or caps. `street_extras(ctx, t)` walks them both ways across the frame at y=1215, h=235, behind the cast.
+
+### 5.3 Battle crowd (roller rink)
+
+![Battle crowd fans](motorcity_graphics/crowd_fans.png)
+
+`_fan(rng)` builds a random **human** fan. The cow-style `crowd_person` is never used here. A fan gets 12 hair styles, 4 heritages, 10 shirt colours, an optional jacket and an optional beanie or cap. `_audience(ctx, t)` packs two rows (12 at y 1250/h 230 and 10 at y 1345/h 265). They face the battle and cycle `cheer / clap / hands_up / stand` with `happy` faces.
+
+### 5.4 Poses and faces you can use
+
+- **Facing:** `'front'`, `'l'`, `'r'`
+- **Actions:** `stand`, `walk`, `idle_talk`, `mic`, `point`, `cheer`, `clap`, `hands_up`, `dance`, `shrug`, `fistbump`, `hip`, `phone`, … (the full list is the `action ==` branches in `engine.py`)
+- **Expressions:** `happy`, `serious`, `cheer`, `shock`, `sad`, `worried`, `angry`, `smirk`. Do not use `excited` or `surprised`; they are not valid.
+- **Lip-sync:** the CAST key must equal the Person variable name (`CAST['EM'] = (EM, O_EM)`). `rule_check.py` enforces this.
+
+### 5.5 Source: the iconic entries (`engine/iconic.py`)
+
+```python
+# Snoop Dogg (Doggystyle era): long braids, blue plaid flannel buttoned to the top, khakis, tall and slim
+'SNOOP': (Person('#6b3e26', 'braids_long', '#0d0907', facial='goatee', build=0.82, heritage='black'),
+          _O(shirt='#1d4e89', pants='#c2a878', shoes='#ffffff', tag='SNOOP DOGG', sleeves='long', collar=True,
+             tex={'shirt': 'flannel'})),
+# Eminem (Slim Shady era): bleached buzz, plain white tee, baggy jeans, silver chain
+'EM': (Person('#f1c27d', 'buzz', '#f3e9b5', build=1.0, heritage='white', eye='#3a6ea5'),
+       _O(shirt='#ffffff', pants='#3d5a80', shoes='#ffffff', tag='EMINEM', chain='silver', tex={'pants': 'denim'})),
+# Method Man: cornrows, grey hoodie, gold chain
+'METH': (Person('#6b3e26', 'cornrows', '#0d0907', build=1.15, heritage='black'),
+         _O(shirt='#8d99ae', pants='#1f1f1f', shoes='#d4a373', tag='METHOD MAN', chain='gold', sleeves='long',
+            tex={'shirt': 'hoodie'})),
+# Raekwon: goose-down jacket, kangol-free, beard
+'RAE': (Person('#6b3e26', 'short', '#0d0907', facial='beard', build=1.1, heritage='black'),
+        _O(shirt='#3a3a3a', jacket='#1d3557', pants='#1f1f1f', shoes='#d4a373', tag='RAEKWON', chain='gold',
+           tex={'jacket': 'satin'})),
+# Ol' Dirty Bastard: wild braids, gold chain
+'ODB': (Person('#4f2c1d', 'braids_long', '#0d0907', facial='goatee', build=1.05, heritage='black'),
+        _O(shirt='#2b2b2b', pants='#1f1f1f', shoes='#d4a373', tag="OL' DIRTY", chain='gold')),
+
+# real stature + frame
+HEIGHT_IN = {..., 'SNOOP': 76, 'EM': 68, 'METH': 72, 'RAE': 69, 'ODB': 69, ...}
+BUILD = {..., 'SNOOP': 0.78, ...}
+for _nm, _in in HEIGHT_IN.items():
+    if _nm in ICONIC:
+        ICONIC[_nm][0].height = round(1 + (_in - 70) * 0.014, 3)
+
+def use_iconic(*names):
+    """Add artists from the library to the cast (in their iconic look)."""
+    for n in names:
+        CAST[n] = ICONIC[n]
+        globals()[n] = ICONIC[n][0]
+        globals()['O_' + n] = ICONIC[n][1]
+        if n not in ORDER:
+            ORDER.append(n)
+```
+
+OG ANDING (from `spec_battle_common.py`; the full file is in section 6):
+
+```python
+ANDING = Person('#a8744f', 'short', '#151010', glasses=True, heritage='east_asian', build=1.05)
+O_ANDING = O_(shirt='#111111', jacket='#b5121b', pants='#3d405b', shoes='#c68b59',
+              hat=('cap_text', '#d00000', 'NYC', '#ffffff', 'Anton'),
+              tag='OG ANDING', chain='gold', fit='baggy', tex={'pants': 'denim'})
+O_ANDING['footwear'] = 'boots_leather'
+CAST['ANDING'] = (ANDING, O_ANDING)
+NICK['ANDING'] = 'OG'
+```
+
+### 5.6 Making a new character (API)
+
+```python
+Person(skin, hair='short', hair_color='#141010', facial=None, eye='#3b2314', build=1.0, female=False,
+       lashes=False, earrings=None, glasses=False, brow=1.0, lips=None, beard_color=None, age=0,
+       heritage=None, curvy=False, height=1.0, muscle=None, belly=None, bust=None, hips=None,
+       face_shape=None, eye_style=None, ear_style=None, lip_style=None, lip_finish=None)
+
+outfit(shirt='#ffffff', pants='#1f2a44', shoes='#e63946', jacket=None, hat=None, chain=None, pendant=None,
+       tag=None, watch=False, sleeves='short', dress=None, sole='#ffffff', stripe=None, tie=None, trunks=None,
+       gloves=None, shirtless=False, collar=False, jersey=None, sock=None)
+# extra wardrobe keys: shorts, skirt, coat, hoodie, puffer, raincoat, scarf,
+#   footwear='sneakers'|'leather'|'flipflops'|'sandals'|'boots_rubber'|'boots_leather'|'heels'
+# O_(...) in spec_compton_common.py wraps outfit() and adds fit= and tex= ({'pants':'denim','shirt':'hoodie'|'flannel','jacket':'satin'})
+```
+
+Recipe: `NEW = Person(...)`, then `O_NEW = O_(...)`, `CAST['NEW'] = (NEW, O_NEW)`, `ORDER.append('NEW')` and `NICK['NEW'] = '...'`. Give the new character a contrasting jacket or hat so they pop on the dark purple club or snow-night sets (see the VIVID COLORS + CHARACTER CONTRAST rule).
+
+---
+
+## 6. Source: `engine/spec_battle_common.py` (the Motor City sets)
 
 ```python
 # MOTOR CITY CYPHER - original 3-part battle-rap skit (exec'd by spec_battle1/2/3.py). Not a remake of any film.
@@ -255,7 +369,7 @@ SET_WEATHER.update(battle_rink=None)
 SET_SFX.update(battle_rink='crowd')
 ```
 
-## 6. Source: `engine/spec_battle1.py` (example episode spec)
+## 7. Source: `engine/spec_battle1.py` (example episode spec)
 
 ```python
 # MOTOR CITY CYPHER - PART 1 "THE BOOK"  (SKIT_DIR=battle1)
@@ -281,7 +395,7 @@ HOOK = dict(bg='rink', people=[('ANDING', 300, 1650, 440, 'r', 'smirk'), ('EM', 
 OUTRO = dict(cta='BOOK', cta_sub='for PART 2', banner='TO BE CONTINUED...', title='PART 2 NEXT')
 ```
 
-## 7. Base kit functions used (from `engine/skit_kit.py`)
+## 8. Base kit functions used (from `engine/skit_kit.py`)
 
 ```python
 def club_set(ctx, t):
