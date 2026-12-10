@@ -129,6 +129,15 @@ def main(d, spec_py=None):
                 said = ' '.join(L.get('text', '') for L in lines).lower()
                 if not re.search(r'danc|sayaw|c-walk|cwalk', said):
                     WARN.append(f'{os.path.basename(f)} has a dance act but nobody mentions dancing — no unnecessary moves')
+            # lip sync: render_cowvoice.set_speaker does getattr(SC, <CAST key>), so the
+            # Person variable must be named exactly like its CAST key or the mouth never moves
+            pairs = re.findall(r"CAST\[\s*['\"](\w+)['\"]\s*\]\s*=\s*\(\s*(\w+)\s*,", code)
+            pairs += re.findall(r"\(\s*['\"](\w+)['\"]\s*,\s*\(\s*(\w+)\s*,", code)
+            for key, var in pairs:
+                if (key != var and re.match(r'[A-Z][A-Z0-9_]*$', key) and re.match(r'[A-Za-z_]', var)
+                        and not re.search(rf'^{key}\s*=', code, re.M)):   # an alias KEY = var is fine
+                    ERR.append(f'{os.path.basename(f)}: CAST "{key}" uses Person variable {var} — rename it to {key} '
+                               f'(set_speaker looks up SC.{key}; otherwise the mouth never moves)')
 
     name = os.path.basename(os.path.abspath(d))
     for w in WARN: print(f'  WARN  {w}')
