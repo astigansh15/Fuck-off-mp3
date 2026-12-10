@@ -97,7 +97,7 @@ TikTok trending sounds can't be added by posting tools; send a single video to t
 - 2026-12-05 12:15Z: YouTube still limited until 18:53Z. Murder Mystery YouTube 1-3 re-drafted (public, cat 10, publishAt Dec 11 03:00Z / Dec 11 21:00Z / Dec 12 03:00Z, allowDeferral) and published; vidIQ holds them and uploads automatically after 18:53Z. New YT pubs: 65c7383e / 4b8f17b3 / cce5c0d0.
 - ANDINGTV Pampanga (tugak, 58.9s): posted to ANDINGTV FB 2026-12-06 ~18:40Z, vidIQ post 7ffe9676, LIVE https://www.facebook.com/reel/2242024093398527 (user said 'post it' + 'Yes')
 - MYTH BUSTED SERIES (user, 2026-12-09; Rapper's Delight format, Sulafat narrator, exactly 60 s, Anding LIKE & SUBSCRIBE ending):
-  #2 First rap Grammy not on TV (1989): BUILT myth-grammy/, awaiting schedule approval
+  #2 First rap Grammy not on TV (1989): SCHEDULED: YT JaraJMZviLA Dec 14 01:00Z, TikTok Dec 19 00:00Z (vidIQ 113381ec)
   Lineup: #3 Hip hop's birthday party was a back-to-school fundraiser (Kool Herc, Aug 11 1973) · #4 Beastie Boys started as a punk band ·
   #5 The first Best Rap Album Grammy came in 1996, not the 80s · #6 "Ice Ice Baby" and the bassline settlement · #7 LL Cool J's name ·
   #8 Run-DMC's sneaker deal came after a concert, not before · #9 Biggie's first single wasn't "Juicy" · #10 Kool Herc's sound system

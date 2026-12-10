@@ -37,3 +37,5 @@
 - 2026-12-10 ~17:10 UTC+8 | Motor City Cypher Part 3 FINALE scheduled: YT https://www.youtube.com/watch?v=vB6drF77mtc (public Dec 13 9 AM), TikTok Dec 18 8 AM (vidIQ 28ae73af)
 - 2026-12-10 ~17:10 UTC+8 | ANDINGTV Bulcachong re-scheduled with "ni Babe" fix (59.9 s), FB Reels Dec 10 8 PM (vidIQ 0279cc9d)
 - 2026-12-10 ~19:55 UTC+8 | Bulcachong re-scheduled again (line 1 subtitles were the old script; caught by new rule_check.py). FB Reels 8 PM (vidIQ 0279cc9d)
+- 2026-12-10 20:00 UTC+8 | ANDINGTV Bulcachong LIVE https://www.facebook.com/reel/2072203580158959
+- 2026-12-10 | Myth Busted #2 (Grammy) SCHEDULED: YT https://www.youtube.com/watch?v=JaraJMZviLA public 2026-12-14 01:00Z (9 AM UTC+8); TikTok 2026-12-19 00:00Z (8 AM UTC+8); vidIQ 113381ec; orange cal x2

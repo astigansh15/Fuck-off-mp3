@@ -1,7 +1,7 @@
 # MYTH BUSTED #2 - "The first rap Grammy was on live TV" (SKIT_DIR=mythbusted2)
 # New style: skit engine, fictional host narrator NARR talks to the viewer; real artists in their researched looks.
 # Facts (Grammy.com, XXL): Feb 22 1989, first Best Rap Performance, presented off the telecast; DJ Jazzy Jeff & the
-# Fresh Prince boycotted; LL Cool J and Salt-N-Pepa reportedly stayed away too; split into solo/group the next year.
+# Fresh Prince boycotted; LL Cool J and Salt-N-Pepa reportedly stayed away too; split into solo/group two years later (1991).
 _HERE = os.path.dirname(os.path.abspath(__file__))
 exec(open(os.path.join(_HERE, 'spec_compton_common.py')).read())
 exec(open(os.path.join(_HERE, 'iconic.py')).read())
@@ -214,12 +214,11 @@ GROUPS = [
     dict(lines=[6], cast=['LLCOOLJ', 'SALT', 'PEPA', 'NARR'], vo=VO, lay='three', bg='queens', hand=(), ex='serious', title='ALSO NOMINATED'),
     dict(lines=[7], cast=['JAZZYJEFF', 'FRESHPRINCE', 'NARR'], vo=VO, lay='two', bg='philly_home', hand=(), ex='cheer', title='THE WINNERS'),
     dict(lines=[8, 9], cast=['LLCOOLJ', 'SALT', 'JAZZYJEFF', 'FRESHPRINCE', 'PEPA', 'NARR'], vo=VO, lay='five_s', bg='awards_big', hand=(),
-         ex='happy', title='THE NEXT YEAR'),
+         ex='happy', title='TWO YEARS LATER'),
     dict(lines=[10, 11], cast=['ANDING', 'NARR'], vo=VO, lay='anding_end', bg='myth_desk', hand=(), ex='happy', title='MYTH BUSTED',
          front=sub_banner),
 ]
-ACT_OVR = {'FRESHPRINCE': (7, 9, 'dance'), 'JAZZYJEFF': (7, 7, 'dance'), 'SALT': (9, 9, 'dance'), 'PEPA': (9, 9, 'dance'),
-           'PRESENTER': (2, 3, 'present'), 'STAGEHAND': (4, 4, 'walk')}
+ACT_OVR = {'PRESENTER': (2, 3, 'present'), 'STAGEHAND': (4, 4, 'walk')}
 LISTEN = {}
 for _G in GROUPS:
     for _i in _G['lines']:
