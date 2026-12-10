@@ -1,0 +1,48 @@
+name: Post to Facebook
+
+on:
+  schedule:
+    # 01:17 and 11:17 UTC = 9:17 AM and 7:17 PM Manila time
+    - cron: "17 1,11 * * *"
+  workflow_dispatch: {}   # adds a "Run workflow" button to post right away
+
+permissions:
+  contents: write
+
+concurrency:
+  group: post-to-facebook
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install requests
+        run: pip install requests
+
+      - name: Publish next post for each page
+        env:
+          GANGSTASHORTS_PAGE_ID: ${{ secrets.GANGSTASHORTS_PAGE_ID }}
+          GANGSTASHORTS_PAGE_TOKEN: ${{ secrets.GANGSTASHORTS_PAGE_TOKEN }}
+          ANDINGTV_PAGE_ID: ${{ secrets.ANDINGTV_PAGE_ID }}
+          ANDINGTV_PAGE_TOKEN: ${{ secrets.ANDINGTV_PAGE_TOKEN }}
+        run: python scripts/post_to_facebook.py
+
+      - name: Save what was posted
+        if: always()
+        run: |
+          git config user.name "posting-robot"
+          git config user.email "posting-robot@users.noreply.github.com"
+          git add -A queue
+          if git diff --cached --quiet; then
+            echo "Nothing new was posted."
+          else
+            git commit -m "Posted queued items"
+            git push
+          fi

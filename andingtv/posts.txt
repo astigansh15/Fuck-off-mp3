@@ -1,0 +1,6 @@
+AndingTV posts log
+One line per post. Separate the parts with | and fill in what you know.
+
+date | title or topic | type | where posted | views | likes | comments | shares
+example: 2026-10-20 | Steam Deck settings for smooth POE 2 | video | page + POE 2 Dads Group | 1200 | 45 | 12 | 3
+
