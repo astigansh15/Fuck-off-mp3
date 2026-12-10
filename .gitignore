@@ -4,6 +4,8 @@
 *.blend
 *.blend1
 *.wav
+# ...except voice lines, which the Steam Deck needs
+!*/*/audio/*.wav
 graphify-out/cache/
 
 # Never commit secrets

@@ -26,6 +26,21 @@ gangstashorts makes 55–60 second narrative videos about hip-hop artists and gr
 - Subtitles must match the narration: each caption line appears on screen only while its words are spoken, timed from the transcript word timestamps.
 - Place subtitles a little higher on the slide so viewers can read them fully, clear of the app's bottom buttons and caption area.
 
+## Voices (Speko)
+
+- Use all five Speko voices (Google), for the narrator and for characters in skits:
+  - **Aoede:** calm narrator
+  - **Charon:** deep, serious male
+  - **Puck:** expressive, energetic male
+  - **Kore:** warm female
+  - **Zephyr:** bright female
+- At the top of every script, add a **casting list**: each character (and the narrator) with the voice that speaks for them.
+- Give each character one voice and keep it for the whole video. Characters who talk to each other in the same scene get different voices, so viewers can tell them apart.
+- Write each spoken line with its character name, for example `[Narrator - Aoede] Did you know…` or `[DMC - Puck] We gotta make it!`.
+- Make the audio with the Speko connector (`audio.synthesize`, provider `google-tts`, voice name as above), one file per line, saved as `<artist>/audio/NN-<character>.wav` in line order. Commit these files so the Steam Deck can use them after `git pull`.
+- On the Steam Deck, combine the line files in order with ffmpeg, then time captions with Whisper.
+- Speko uses prepaid credit (about 1 cent per minute of speech). If the credit runs out, use the free Piper voices on the Steam Deck instead and say so.
+
 ## Music
 
 - Every time I make content, suggest hip-hop songs that fit the topic, with where to use each in the video.
