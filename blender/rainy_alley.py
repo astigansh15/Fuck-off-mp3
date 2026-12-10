@@ -21,6 +21,18 @@ Headless (Steam Deck terminal):
 
 Other flags:  --out DIR   output folder (default: current folder)
               --seconds N length of the animation (default 10)
+Build it in steps (each step adds to the one before):
+    1 shapes      plain grey clay, neutral work light - check proportions
+    2 colours     flat colour per material
+    3 textures    procedural brick / plaster / asphalt / metal / wood, still dry
+    4 wet         puddles, wet walls, glossy roughness, rain ripples
+    5 lights      night world, neon, lamp, street glow, moonlight
+    6 fog         volumetric haze (light beams)
+    7 rain        falling rain streaks
+    8 film        depth of field, motion blur, grade, bloom, dispersion
+    blender -b -P rainy_alley.py -- --stage wet --still --draft    # stop at one step
+    blender -b -P rainy_alley.py -- --all-stages --out steps       # draft still of every step
+Without --stage everything (step 8) is built.
 No music or sound is added.
 """
 
@@ -45,6 +57,19 @@ def arg_value(flag, default):
     return default
 
 
+STAGES = ["shapes", "colours", "textures", "wet", "lights", "fog", "rain", "film"]
+
+
+def parse_stage(v):
+    v = str(v).lower()
+    if v.isdigit():
+        return max(1, min(len(STAGES), int(v)))
+    if v in STAGES:
+        return STAGES.index(v) + 1
+    raise SystemExit("unknown stage %r, use 1-8 or one of %s" % (v, STAGES))
+
+
+LEVEL = parse_stage(arg_value("--stage", len(STAGES)))
 VERTICAL = "--vertical" in ARGS          # 9:16 for Reels / Shorts
 DRAFT = "--draft" in ARGS                # quick low-quality preview
 SECONDS = float(arg_value("--seconds", 10))
@@ -202,6 +227,8 @@ def mat_wet_asphalt(w, h):
     p2 = noise(nt, scaled(nt, pos, 1.0, 0.45, 1.0), 0.18, 2, 0.5)
     puddle = ramp(nt, maths(nt, "ADD", p1, maths(nt, "MULTIPLY", p2, 0.35)),
                   [(0.50, (0, 0, 0)), (0.60, (1, 1, 1))])
+    if LEVEL < 4:          # step 4 introduces the wet look
+        puddle = 0.0
 
     # Fine asphalt grain
     grain = noise(nt, pos, 110.0, 8, 0.65)
@@ -240,6 +267,8 @@ def mat_wet_asphalt(w, h):
 
 def wall_streaks(nt, pos, w, h):
     """Wetness mask for walls: vertical rain streaks plus damp near the ground."""
+    if LEVEL < 4:
+        return 0.0
     streak_n = noise(nt, scaled(nt, pos, 2.2, 0.16, 1.0), 1.0, 5, 0.6)
     streak = ramp(nt, streak_n, [(0.42, (0, 0, 0)), (0.68, (1, 1, 1))])
     sep = node(nt, "ShaderNodeSeparateXYZ")
@@ -498,6 +527,8 @@ def neon_text(name, body, size, loc, rot, mat):
 
 
 def add_light(name, kind, loc, rot, energy, color, **props):
+    if LEVEL < 5:           # real lights arrive in step 5
+        return None
     ld = bpy.data.lights.new(name, kind)
     ld.energy = energy * LIGHT_SCALE
     ld.color = color
@@ -512,6 +543,8 @@ def add_light(name, kind, loc, rot, energy, color, **props):
 
 def flicker(light_obj, base, amount):
     """Gentle electrical shimmer, driven by the frame number (no python needed)."""
+    if light_obj is None:
+        return
     base *= LIGHT_SCALE
     d = light_obj.data.driver_add("energy")
     d.driver.type = "SCRIPTED"
@@ -541,9 +574,71 @@ def build_world():
     w = bpy.data.worlds.new("NightSky")
     w.use_nodes = True
     bg = w.node_tree.nodes["Background"]
-    bg.inputs["Color"].default_value = (0.010, 0.016, 0.034, 1.0)
-    bg.inputs["Strength"].default_value = 1.0
+    if LEVEL >= 5:
+        bg.inputs["Color"].default_value = (0.010, 0.016, 0.034, 1.0)
+        bg.inputs["Strength"].default_value = 1.0
+    else:   # neutral grey studio light for steps 1-4
+        bg.inputs["Color"].default_value = (0.55, 0.56, 0.58, 1.0)
+        bg.inputs["Strength"].default_value = 1.0
     scene.world = w
+
+
+def build_work_light():
+    """Plain daylight so shapes / colours / textures can be judged (steps 1-4)."""
+    ld = bpy.data.lights.new("WorkSun", "SUN")
+    ld.energy = 3.0
+    ld.angle = math.radians(5)
+    ob = put(bpy.data.objects.new("WorkSun", ld))
+    ob.rotation_euler = (math.radians(20), math.radians(8), math.radians(15))
+
+
+# Flat colour per material for step 2 (names without the .001 suffix)
+FLAT_COLOURS = {
+    "WetAsphalt": (0.05, 0.05, 0.055), "Brick": (0.14, 0.045, 0.03),
+    "Plaster": (0.10, 0.14, 0.13), "Concrete": (0.12, 0.12, 0.13),
+    "Ledge": (0.09, 0.09, 0.095), "Step": (0.12, 0.12, 0.13),
+    "WinFrame": (0.012, 0.012, 0.014), "WindowGlass": (0.01, 0.012, 0.016),
+    "FireEscape": (0.025, 0.027, 0.03), "Dumpster": (0.02, 0.07, 0.04),
+    "Bag": (0.012, 0.012, 0.014), "Cardboard": (0.16, 0.10, 0.055),
+    "Wood": (0.12, 0.065, 0.03), "Drum": (0.18, 0.025, 0.02),
+    "Pipe": (0.06, 0.06, 0.065), "Rubber": (0.008, 0.008, 0.009),
+    "ACUnit": (0.07, 0.07, 0.075), "Door": (0.03, 0.06, 0.045),
+    "LampMetal": (0.02, 0.02, 0.022), "SignBoard": (0.01, 0.01, 0.012),
+    "Coat": (0.006, 0.006, 0.007), "Cable": (0.005, 0.005, 0.006),
+    "EmitterDummy": (0, 0, 0),
+}
+FLAT_GLOWS = {
+    "WinWarm": (1.0, 0.55, 0.2), "WinTV": (0.3, 0.5, 1.0), "WinGreen": (0.5, 0.9, 0.5),
+    "Bulb": (1.0, 0.65, 0.3), "NeonRed": (1.0, 0.04, 0.06), "NeonCyan": (0.1, 0.9, 1.0),
+    "ExitGreen": (0.1, 1.0, 0.25), "StreetGlow": (1.0, 0.55, 0.22),
+}
+
+
+def simplify_materials():
+    """Steps 1 and 2: swap every material for plain grey clay or a flat colour."""
+    cache = {}
+
+    def flat(key):
+        if key in cache:
+            return cache[key]
+        if LEVEL == 1:
+            m = mat_plain("Clay", (0.45, 0.45, 0.45), 0.8)
+        elif key in FLAT_GLOWS:
+            m = mat_emission("Flat_" + key, FLAT_GLOWS[key], 1.2)
+        else:
+            m = mat_plain("Flat_" + key, FLAT_COLOURS.get(key, (0.1, 0.1, 0.1)), 0.7)
+        cache[key] = m
+        return m
+
+    for ob in bpy.data.objects:
+        data = getattr(ob, "data", None)
+        if data is None or not hasattr(data, "materials"):
+            continue
+        for i, m in enumerate(list(data.materials)):
+            if m is None:
+                continue
+            key = m.name.rsplit(".", 1)[0] if m.name.rsplit(".", 1)[-1].isdigit() else m.name
+            data.materials[i] = flat(key if LEVEL > 1 else "clay")
 
 
 def build_shell():
@@ -862,7 +957,7 @@ def build_camera(frames):
     cd.lens = 32
     cd.sensor_width = 36
     cd.clip_end = 200
-    cd.dof.use_dof = True
+    cd.dof.use_dof = LEVEL >= 8
     cd.dof.aperture_fstop = 1.8
     cam = put(bpy.data.objects.new("Cam", cd))
     cam.location = (0.55, Y_NEAR - 3.0, 1.55)
@@ -904,7 +999,7 @@ def setup_render(frames):
     r.resolution_percentage = 50 if DRAFT else 100
     scene.frame_start = 1
     scene.frame_end = frames
-    r.use_motion_blur = True
+    r.use_motion_blur = LEVEL >= 8
     r.motion_blur_shutter = 0.5
 
     cy = scene.cycles
@@ -953,6 +1048,19 @@ def setup_render(frames):
 
     # Colour: filmic/AgX with a contrasty night look
     vs = scene.view_settings
+    if LEVEL < 8:           # plain colour until the film step
+        for name in ("Standard",):
+            vs.view_transform = name
+        try:
+            vs.look = "None"
+        except Exception:
+            pass
+        vs.exposure = 0.0
+        try:
+            scene.use_nodes = False
+        except Exception:
+            pass
+        return
     for name in ("AgX", "Filmic"):
         try:
             vs.view_transform = name
@@ -993,37 +1101,61 @@ def setup_render(frames):
 # --------------------------------------------------------------------------
 # Main
 # --------------------------------------------------------------------------
-def main():
+def build_scene():
+    """Build the alley up to step LEVEL."""
     global scene
     clear_scene()
     scene = bpy.context.scene
-
     frames = max(1, int(SECONDS * FPS))
-    build_world()
+    build_world()                                   # 1 shapes
+    if LEVEL < 5:
+        build_work_light()
     build_shell()
     build_windows()
     build_fire_escape()
     build_props()
     build_cables()
-    build_lights_and_signs()
+    build_lights_and_signs()                        # signs always, lights from step 5
     if ADD_FIGURE:
         build_figure()
-    build_fog()
-    build_rain(frames)
+    if LEVEL <= 2:
+        simplify_materials()                        # 1 clay, 2 flat colours
+    if LEVEL >= 6:
+        build_fog()
+    if LEVEL >= 7:
+        build_rain(frames)
     build_camera(frames)
     setup_render(frames)
-    print("[alley] scene built: %d frames @ %d fps" % (frames, FPS))
+    print("[alley] step %d (%s) built: %d frames @ %d fps" % (LEVEL, STAGES[LEVEL - 1], frames, FPS))
+    return frames
 
+
+def render_still(path, frame=60):
+    scene.frame_set(frame)
+    scene.render.image_settings.file_format = "PNG"
+    scene.render.filepath = path
+    bpy.ops.render.render(write_still=True)
+
+
+def main():
+    global LEVEL, DRAFT
+    if "--all-stages" in ARGS:
+        os.makedirs(OUT_DIR, exist_ok=True)
+        DRAFT = True
+        for lv in range(1, len(STAGES) + 1):
+            LEVEL = lv
+            frames = build_scene()
+            render_still(os.path.join(OUT_DIR, "step_%d_%s.png" % (lv, STAGES[lv - 1])), min(60, frames))
+        return
+
+    frames = build_scene()
     do_still = "--still" in ARGS
     do_anim = "--anim" in ARGS
     if do_still or do_anim or "--save" in ARGS:
         os.makedirs(OUT_DIR, exist_ok=True)
         bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT_DIR, "rainy_alley.blend"))
     if do_still:
-        scene.frame_set(min(60, frames))
-        scene.render.image_settings.file_format = "PNG"
-        scene.render.filepath = os.path.join(OUT_DIR, "rainy_alley.png")
-        bpy.ops.render.render(write_still=True)
+        render_still(os.path.join(OUT_DIR, "rainy_alley.png"), min(60, frames))
     elif do_anim:
         scene.render.image_settings.file_format = "FFMPEG"
         scene.render.ffmpeg.format = "MPEG4"
