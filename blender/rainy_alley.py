@@ -37,6 +37,7 @@ No music or sound is added.
 """
 
 import bpy
+import mathutils
 import bmesh
 import math
 import os
@@ -84,6 +85,7 @@ Y_NEAR = 17.0        # y of the near end (camera side)
 Y_FAR = Y_NEAR - ALLEY_L
 
 LIGHT_SCALE = 1.0    # multiply every light if the picture is too dark / bright
+RAIN_WIND = 1.4     # sideways wind speed in m/s (0 = straight down, ~9 deg lean at 1.4)
 RAIN_ALIVE = 7000    # raindrops alive at the same moment
 FOG_DENSITY = 0.018  # volumetric haze, raise for a mistier look
 ADD_FIGURE = True    # lone silhouette with an umbrella
@@ -905,6 +907,9 @@ def build_rain(frames):
     fall_speed = 9.5
     emit_z = 16.0
     life = int(emit_z / fall_speed * FPS) + 6
+    lean = math.atan2(RAIN_WIND, fall_speed)       # lean angle of every streak
+    drift = RAIN_WIND * life / FPS                 # how far a drop travels sideways
+    emit_w = ALLEY_W + abs(drift)                  # wider emitter so the alley stays full
     src_mesh = bmesh.new()
     # Pointed spindle (a stretched sphere): thin tips, widest in the middle, 0.4 m long
     bmesh.ops.create_uvsphere(src_mesh, u_segments=6, v_segments=6, radius=1.0)
@@ -912,6 +917,9 @@ def build_rain(frames):
         v.co.x *= 0.007
         v.co.y *= 0.007
         v.co.z *= 0.20
+    # tilt the streak so it points along the wind-blown path of the drop
+    bmesh.ops.rotate(src_mesh, cent=(0, 0, 0),
+                     matrix=mathutils.Matrix.Rotation(-lean, 3, "Y"), verts=src_mesh.verts)
     me = bpy.data.meshes.new("RainDropMesh")
     src_mesh.to_mesh(me)
     src_mesh.free()
@@ -925,7 +933,7 @@ def build_rain(frames):
         if lc.name == "RainSource":
             lc.exclude = True
 
-    emitter = plane("RainEmitter", ALLEY_W, ALLEY_L, (0, (Y_NEAR + Y_FAR) / 2, emit_z), (0, 0, 0),
+    emitter = plane("RainEmitter", emit_w, ALLEY_L, (-drift / 2, (Y_NEAR + Y_FAR) / 2, emit_z), (0, 0, 0),
                     mat_plain("EmitterDummy", (0, 0, 0), 1.0))
     emitter.show_instancer_for_render = False
     emitter.show_instancer_for_viewport = False
@@ -934,7 +942,7 @@ def build_rain(frames):
     s = ps_mod.particle_system.settings
     start = -life
     span = frames - start
-    s.count = int(RAIN_ALIVE * span / life)
+    s.count = int(RAIN_ALIVE * (emit_w / ALLEY_W) * span / life)
     s.frame_start = start
     s.frame_end = frames
     s.lifetime = life
@@ -943,6 +951,7 @@ def build_rain(frames):
     s.normal_factor = -fall_speed
     s.factor_random = 0.8
     s.effector_weights.gravity = 0.0
+    s.object_align_factor = (RAIN_WIND, 0.0, 0.0)   # sideways push along +x
     s.render_type = "OBJECT"
     s.instance_object = drop
     s.particle_size = 1.0
