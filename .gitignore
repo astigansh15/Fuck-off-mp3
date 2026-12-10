@@ -4,6 +4,8 @@
 *.blend
 *.blend1
 *.wav
+# ...except voice lines for each video
+!*/*/audio/*.wav
 graphify-out/cache/
 
 # Never commit secrets

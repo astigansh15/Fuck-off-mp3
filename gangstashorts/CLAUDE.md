@@ -26,6 +26,21 @@ gangstashorts makes 55–60 second narrative videos about hip-hop artists and gr
 - Subtitles must match the narration: each caption line appears on screen only while its words are spoken, timed from the transcript word timestamps.
 - Place subtitles a little higher on the slide so viewers can read them fully, clear of the app's bottom buttons and caption area.
 
+## Voices (Piper, free)
+
+- Make all speech with **Piper** on the Steam Deck: free, offline, no credits. Any Piper voice can be used, for the narrator and for characters in skits. Good choices:
+  - **en_US ryan:** calm, deep American male. Default narrator.
+  - **en_US joe, en_US norman:** American males
+  - **en_US amy, en_US lessac:** American females
+  - **en_GB alan, en_GB alba:** British male and female
+  - **en_US libritts_r:** hundreds of different speakers in one voice file. Pick a speaker number per character.
+- At the top of every script, add a **casting list**: each character (and the narrator) with the Piper voice (and speaker number for libritts_r) that speaks for them.
+- Give each character one voice and keep it for the whole video and in later videos with the same character. Characters who talk to each other in the same scene get clearly different voices.
+- Write each spoken line with its character name, for example `[Narrator - ryan] Did you know…` or `[DMC - libritts_r #42] We gotta make it!`.
+- Spell hard names and slang phonetically for Piper when needed (for example "Run D M C", "Woo Tang"), but keep the correct spelling in captions.
+- Save one file per line as `<artist>/audio/NN-<character>.wav` in line order, combine them in order with ffmpeg, then time captions with Whisper.
+- Piper voices are downloaded once into the Steam Deck's home folder. The iPhone can write scripts and casting lists, but the audio is made on the Steam Deck.
+
 ## Music
 
 - Every time I make content, suggest hip-hop songs that fit the topic, with where to use each in the video.
