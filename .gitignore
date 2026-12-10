@@ -1,0 +1,11 @@
+# Large working files stay on the Steam Deck, not in git
+*/renders/
+*/*/renders/
+*.blend
+*.blend1
+*.wav
+graphify-out/cache/
+
+# Never commit secrets
+.env
+*.token
