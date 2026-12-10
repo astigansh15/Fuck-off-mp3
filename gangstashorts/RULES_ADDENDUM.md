@@ -569,3 +569,5 @@ Old gangstashorts look + the new graphic rules, made with `engine/thumb_v4.py`
 - HUMAN WORLD ONLY (user, 2026-12-10): every character, crowd and extra is HUMAN. Never use the old cow-style helpers (crowd_person, crowd_backs, cows.py) for people; use human Person/O_ fans (spec_battle_common._fan). Check render frames for cow heads before sending.
 
 - RE-RECORDED LINE = CLEAR ITS CACHE (2026-12-10): when a line wav is replaced, delete its key from <dir>/wx.json (or set "redo": true) before skit_build, or the old subtitle and timing are reused. Always check a still of the fixed line before posting.
+
+- RULE CHECKER RUNS BEFORE EVERY RENDER (2026-12-10): engine/render_part.sh runs engine/rule_check.py first and stops on any ERROR (Babe/Andeng/Andro names, Bisaya order MAMA->ANDING->SHI->ANDING, 56-60 s length, no ANDINGTV countdown wording, human world only, stale wx.json subtitles, stale plan.json, unneeded dance). Never skip it with RULECHECK=off unless the user asks. Add new rules to the checker when they can be checked.
