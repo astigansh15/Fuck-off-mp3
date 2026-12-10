@@ -86,6 +86,8 @@ Exec chain: `spec_battleN.py` → `spec_battle_common.py` → `spec_compton_comm
 
 ![Main cast](motorcity_graphics/characters_lineup.png)
 
+**Character style = the 8 Mile chibi look, NOT the old flat engine figures.** `scenes_wuskit.py` sets `STYLE_25D = True`, and `render.py` then applies `E.STYLE.update(head=2.45, eye=1.28, blush=0.2, legs=0.62, norm=0.93, shade=True, face='ref')`. That gives big round heads, big eyes, short legs and soft shading. `render_cowvoice.py` also imports `cows`, which wraps `draw_person`; with `COW_ALL` off the characters stay human. Drawing a character outside the renderer without these settings brings back the old graphics, so always set them first.
+
 All drawn by `engine.draw_person(ctx, P, O, x, feet_y, h, facing, t, action, expression)`. Each character is a pair: `P` is the **Person** (body and face) and `O` is the **outfit** dict. The five real artists come from the iconic library (`engine/iconic.py`, loaded with `use_iconic('EM','ODB','METH','RAE','SNOOP')`). OG ANDING is the channel's own original character. He is defined in `spec_battle_common.py`.
 
 ### 5.1 Main cast
