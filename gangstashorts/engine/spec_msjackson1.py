@@ -112,7 +112,7 @@ def studio_night(ctx, t):
         line(ctx, x0, y0, x0 - 6, y0 + 22, 2, '#a8dadc', 0.6)
     fill_ellipse(ctx, 830, 380, 30, 30, '#fefae0', 0.8)
     line(ctx, 770, 300, 770, 600, 8, '#111'); line(ctx, 620, 450, 920, 450, 8, '#111')
-    neon_sign(ctx, 'ATLANTA • 1999', 770, 680, 44, '#4cc9f0', t)
+    neon_sign(ctx, globals().get('STUDIO_NEON', 'ATLANTA • 1999'), 770, 680, 44, '#4cc9f0', t)
     for k, (px, py) in enumerate(((960, 300), (960, 470))):               # gold plaques
         fill_rrect(ctx, px, py, 100, 140, 8, '#3d2b1f'); fill_ellipse(ctx, px + 50, py + 60, 38, 38, '#ffd60a')
         fill_ellipse(ctx, px + 50, py + 60, 10, 10, '#3d2b1f')
