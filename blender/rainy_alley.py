@@ -412,7 +412,14 @@ def mat_rain():
     em.inputs["Color"].default_value = rgba((0.75, 0.85, 1.0))
     em.inputs["Strength"].default_value = 3.0
     mix = node(nt, "ShaderNodeMixShader")
-    mix.inputs["Fac"].default_value = 0.12
+    # Fade at both ends: 0 at the tips, brightest in the middle of the streak.
+    # "Generated" z runs 0..1 along the drop's own length.
+    tc = node(nt, "ShaderNodeTexCoord")
+    sep = node(nt, "ShaderNodeSeparateXYZ")
+    nt.links.new(tc.outputs["Generated"], sep.inputs["Vector"])
+    fade = maths(nt, "SINE", maths(nt, "MULTIPLY", sep.outputs["Z"], math.pi), clamp=True)
+    fade = maths(nt, "POWER", fade, 1.5)
+    nt.links.new(maths(nt, "MULTIPLY", fade, 0.35), mix.inputs["Fac"])
     nt.links.new(tr.outputs[0], mix.inputs[1])
     nt.links.new(em.outputs[0], mix.inputs[2])
     nt.links.new(mix.outputs[0], out.inputs["Surface"])
@@ -899,7 +906,12 @@ def build_rain(frames):
     emit_z = 16.0
     life = int(emit_z / fall_speed * FPS) + 6
     src_mesh = bmesh.new()
-    bmesh.ops.create_cone(src_mesh, cap_ends=True, segments=5, radius1=0.006, radius2=0.006, depth=0.5)
+    # Pointed spindle (a stretched sphere): thin tips, widest in the middle, 0.4 m long
+    bmesh.ops.create_uvsphere(src_mesh, u_segments=6, v_segments=6, radius=1.0)
+    for v in src_mesh.verts:
+        v.co.x *= 0.007
+        v.co.y *= 0.007
+        v.co.z *= 0.20
     me = bpy.data.meshes.new("RainDropMesh")
     src_mesh.to_mesh(me)
     src_mesh.free()
