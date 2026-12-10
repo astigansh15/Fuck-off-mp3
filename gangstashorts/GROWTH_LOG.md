@@ -39,3 +39,4 @@
 - 2026-12-10 ~19:55 UTC+8 | Bulcachong re-scheduled again (line 1 subtitles were the old script; caught by new rule_check.py). FB Reels 8 PM (vidIQ 0279cc9d)
 - 2026-12-10 20:00 UTC+8 | ANDINGTV Bulcachong LIVE https://www.facebook.com/reel/2072203580158959
 - 2026-12-10 | Myth Busted #2 (Grammy) SCHEDULED: YT https://www.youtube.com/watch?v=JaraJMZviLA public 2026-12-14 01:00Z (9 AM UTC+8); TikTok 2026-12-19 00:00Z (8 AM UTC+8); vidIQ 113381ec; orange cal x2
+- 2026-12-10 17:22 UTC | Post check 'How hip hop took over sports' (vidIQ 70dde7db): YouTube live https://www.youtube.com/watch?v=jF8jLJiCD3Q ; TikTok rescheduled to Dec 13 00:00Z (scheduled); FB failed/cancelled (FB not used for gangstashorts). TikTok stats not checked (saving credits).
