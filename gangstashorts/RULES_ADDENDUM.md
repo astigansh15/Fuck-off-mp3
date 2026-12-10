@@ -553,3 +553,5 @@ Old gangstashorts look + the new graphic rules, made with `engine/thumb_v4.py`
 - OG ANDING (user, 2026-12-09): in gangstashorts skits Anding's name is "OG ANDING" (name tag OG ANDING, never "King"). Each character addresses him with a title that fits their own slang and region: Snoop "nephew" / "cuz", Wu-Tang "son" / "God" / "boss", Slim "boss" / "OG", others their own equivalent (e.g. "big homie", "unc"). Never mixed within one character.
 
 - CALENDAR GREEN FOR NEW SKITS (user, 2026-12-10): every new skit post (TikTok or YouTube) goes on Google Calendar in GREEN (colorId 10, Basil), 15 min, popup 30 min. Other posts keep colorId 3.
+
+- CALENDAR ORANGE FOR MYTHS (user, 2026-12-10): every Myth Busted / Hip-Hop Myths post goes on Google Calendar in ORANGE (colorId 6, Tangerine), 15 min, popup 30 min. New skits = green (10); other posts = colorId 3.
