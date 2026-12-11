@@ -226,7 +226,7 @@ def text(ctx, s, x, y, size, c='#ffffff', align='center', bold=True, outline=Non
         ctx.set_line_width(ow)
         ctx.set_line_join(cairo.LINE_JOIN_ROUND)
         col(ctx, outline, a)
-        ctx.stroke_preserve()
+        _CairoContext.stroke_preserve(ctx)   # text outlines keep full weight (never thinned by INK)
     col(ctx, c, a)
     ctx.fill()
     return ext.x_advance
@@ -563,6 +563,46 @@ def draw_limb(ctx, x, y, a1, l1, a2, l2, w, c1, c2, cend=None, endr=None):
     line(ctx, x1, y1, x2, y2, w * 0.86, c2)
     return (x1, y1), (x2, y2)
 
+
+
+# CLEAN LINES (user 2026-12-11, "linings of characters and environment... too thick"): INK=<k> thins every thin dark
+# outline stroke (device width <= 7 px, dark ink colours, not pure-black text outlines) by k for characters AND sets.
+# Thick dark strokes that build shapes (limb outlines wider than 7 px) are left alone. INK unset/1.0 = old look.
+INK_K = float(os.environ.get('INK', 1.0))
+_CairoContext = cairo.Context
+
+
+class InkContext(_CairoContext):
+    def _thin(self):
+        src = self.get_source()
+        if not isinstance(src, cairo.SolidPattern):
+            return None
+        r, g, b, a = src.get_rgba()
+        if (r, g, b) == (0.0, 0.0, 0.0) or 0.299 * r + 0.587 * g + 0.114 * b > 0.24:
+            return None
+        w = self.get_line_width()
+        m = self.get_matrix()
+        dev = w * math.sqrt(abs(m.xx * m.yy - m.xy * m.yx))
+        if dev > 7.0:
+            return None
+        self.set_line_width(w * INK_K)
+        return w
+
+    def stroke(self):
+        w = self._thin()
+        _CairoContext.stroke(self)
+        if w is not None:
+            self.set_line_width(w)
+
+    def stroke_preserve(self):
+        w = self._thin()
+        _CairoContext.stroke_preserve(self)
+        if w is not None:
+            self.set_line_width(w)
+
+
+if INK_K != 1.0:
+    cairo.Context = InkContext
 
 
 OUTLINE = '#2a2226'   # dark charcoal-brown ink (master art style 2026-12-02)
@@ -2122,7 +2162,7 @@ def draw_person(ctx, P, O, x, y, h, facing='front', t=0.0, action='stand', expr=
         ctx.close_path()
         col(ctx, hc)
         ctx.fill_preserve()
-        ctx.set_line_width(max(1.0, 0.5 * u) * 1.4)
+        ctx.set_line_width(max(0.6, 0.5 * u * INK_K) * 1.4)
         col(ctx, OUTLINE)
         ctx.stroke()
         for k in range(5):
@@ -2151,7 +2191,7 @@ def draw_person(ctx, P, O, x, y, h, facing='front', t=0.0, action='stand', expr=
         hair_behind(ctx, P.hair, P.hair_color, 0.0, head_cy, head_rx, head_ry, t, phase)
 
     # ---------------------------------------------------- legs
-    ow = max(1.0, 0.5 * u)
+    ow = max(0.6, 0.5 * u * INK_K)
     if not upper_only:
         tL, sL, tR, sR = legs
         _shoes = []
@@ -2986,7 +3026,7 @@ def draw_head(ctx, P, O, cx, cy, rx, ry, facing, t, expr, phase, gaze, talk):
         if fo * k > 0.1:
             continue  # ear on the turned-toward side is hidden in 3/4 view
         ex_ = cx + k * rx * (0.97 if fo == 0 else 0.86)
-        _o = max(1.0, 0.5 * u)
+        _o = max(0.6, 0.5 * u * INK_K)
         _es = getattr(P, 'ear_style', None)
         if _es in ('pointy', 'elf'):
             # pointed ear: rounded lobe, tip sweeping up and out (elf ears longer)
@@ -3021,7 +3061,7 @@ def draw_head(ctx, P, O, cx, cy, rx, ry, facing, t, expr, phase, gaze, talk):
     ctx.close_path()
     col(ctx, skin)
     ctx.fill_preserve()
-    ctx.set_line_width(max(1.0, 0.5 * u) * 1.6)
+    ctx.set_line_width(max(0.6, 0.5 * u * INK_K) * 1.6)
     col(ctx, OUTLINE)
     ctx.stroke_preserve()
     ctx.clip()
@@ -3073,7 +3113,7 @@ def draw_head(ctx, P, O, cx, cy, rx, ry, facing, t, expr, phase, gaze, talk):
             fill_ellipse(ctx, cx - rx * 0.05 + fo * rx, cy - ry * 0.78, rx * 0.12, ry * 0.06, '#ffffff', 0.35)
         elif hair == 'long_sidepart':
             # crown + deep side part, swoop across forehead, face-framing strands
-            ow_ = max(1.0, 0.5 * u)
+            ow_ = max(0.6, 0.5 * u * INK_K)
             part_x = cx - rx * 0.38 + fo * rx * 0.5
             def crown():
                 ctx.move_to(cx - rx * 1.12, cy + ry * 0.55)
@@ -3338,7 +3378,7 @@ def draw_head(ctx, P, O, cx, cy, rx, ry, facing, t, expr, phase, gaze, talk):
             ctx.close_path()
             col(ctx, hcol)
             ctx.fill_preserve()
-            ctx.set_line_width(max(1.0, 0.5 * u) * 1.2)
+            ctx.set_line_width(max(0.6, 0.5 * u * INK_K) * 1.2)
             col(ctx, OUTLINE)
             ctx.stroke()
             fill_ellipse(ctx, cx, cy - ry * 0.42, rx * 1.3, ry * 0.13, shade(hcol, 0.8))
@@ -3359,7 +3399,7 @@ def draw_head(ctx, P, O, cx, cy, rx, ry, facing, t, expr, phase, gaze, talk):
             ctx.close_path()
             col(ctx, hcol)
             ctx.fill_preserve()
-            ctx.set_line_width(max(1.0, 0.5 * u) * 1.2)
+            ctx.set_line_width(max(0.6, 0.5 * u * INK_K) * 1.2)
             col(ctx, OUTLINE)
             ctx.stroke()
             if not back:
@@ -3382,7 +3422,7 @@ def draw_head(ctx, P, O, cx, cy, rx, ry, facing, t, expr, phase, gaze, talk):
             ctx.close_path()
             col(ctx, hcol)
             ctx.fill_preserve()
-            ctx.set_line_width(max(1.0, 0.5 * u) * 1.2)
+            ctx.set_line_width(max(0.6, 0.5 * u * INK_K) * 1.2)
             col(ctx, OUTLINE)
             ctx.stroke()
             if not back:
@@ -3390,7 +3430,7 @@ def draw_head(ctx, P, O, cx, cy, rx, ry, facing, t, expr, phase, gaze, talk):
                 col(ctx, shade(hcol, 0.7))
                 ctx.fill_preserve()
                 col(ctx, OUTLINE)
-                ctx.set_line_width(max(1.0, 0.5 * u))
+                ctx.set_line_width(max(0.6, 0.5 * u * INK_K))
                 ctx.stroke()
             for k in (-0.45, 0.0, 0.45):
                 ctx.move_to(k * rx * 0.3, -ry * 0.55)

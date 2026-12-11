@@ -105,10 +105,12 @@ def _bin_static(c):
 def binondo_market(ctx, t):
     """Binondo, Ongpin-style street by day: shophouses with grilles, red lanterns swaying overhead, power lines with
     birds, a kalesa trotting and jeepneys passing, people walking, the pares cart under its big umbrella."""
-    av_sky(ctx, t, 'day', sun=(880, 160))
+    av_sky(ctx, t, 'day', sun=(880, 160), birds=0)
     av_cached(ctx, 'bin', _bin_static)
     av_window_life(ctx, t, _META['bin'])
     av_power_lines(ctx, t)
+    av_flock(ctx, t, 'pigeon', 7, 215, 0, seed=2, s=1.5, form='circle', period=16, spread=(240, 70))   # pigeons wheeling over Ongpin
+    av_flock(ctx, t, 'swallow', 3, 120, 190, d=-1, seed=5, s=1.3, spread=(520, 110))                 # barn swallows swooping
     av_lantern_string(ctx, t, -40, 470, 1120, 455, s=70, n=8)
     av_lantern_string(ctx, t + 2, -40, 640, 1120, 660, s=50, n=6, r=20)
     av_walkers(ctx, t, CROWD[:5])
@@ -138,6 +140,7 @@ def avenida_night(ctx, t):
         on = (k + int(t * 8)) % 3 == 0
         fill_ellipse(ctx, 640 + k * 24, 742, 6, 6, '#fff3b0' if on else '#6c5b3a')
     av_power_lines(ctx, t, night=True)
+    av_flock(ctx, t, 'bat', 4, 235, 40, d=1, seed=4, s=1.6, form='erratic', spread=(700, 120))       # small bats flitting at night
     av_wet(ctx, t, [(230, '#ff4d6d'), (520, '#ffd60a'), (820, '#4cc9f0'), (120, '#ffe8a3'), (960, '#ffe8a3')])
     av_walkers(ctx, t, CROWD[2:7], umbrellas=True)
     _bys(ctx, t, [(3, 700, 1132, 'back'), (1, 260, 1136, 'hr')])
@@ -156,12 +159,14 @@ def _sam_static(c):
 def sampaloc_street(ctx, t):
     """España/Sampaloc in the golden afternoon: student district, laundry fluttering, acacia trees swaying,
     banderitas, tricycles and jeepneys, students walking home, the pares cart full of students."""
-    av_sky(ctx, t, 'sunset', sun=(170, 430))
+    av_sky(ctx, t, 'sunset', sun=(170, 430), birds=0)
     av_cached(ctx, 'sam', _sam_static)
     av_window_life(ctx, t, _META['sam'])
     av_laundry(ctx, t, 60, 560, 420, 575, seed=2); av_laundry(ctx, t, 660, 600, 1040, 590, seed=5)
     av_tree(ctx, t, 40, 1166, 0.8); av_tree(ctx, t + 1.7, 1050, 1166, 0.85)
     av_power_lines(ctx, t, poles=(250, 830))
+    av_flock(ctx, t, 'egret', 5, 150, 55, d=1, seed=3, s=1.1, form='v')                             # egrets flying home at sunset
+    av_flock(ctx, t, 'maya', 8, 300, 150, d=-1, seed=7, s=1.4, spread=(300, 60))                      # maya flock, bounding flight
     av_banderitas(ctx, t, -20, 420, 1100, 430, s=60, n=22)
     av_walkers(ctx, t, CROWD_STUDENTS)
     _bys(ctx, t, [(3, 560, 1134, 'front'), (0, 600, 1138, 'sl'), (2, 330, 1140, 'back')])
@@ -186,21 +191,21 @@ def _bys(ctx, t, spots):
 
 def _cat(ctx, t, D, x0, x1, y, ph=0.0, rest_mode='sit'):
     x, face, mv = av_wander(t, x0, x1, 0.45 * ppm(y), ph=ph, rest=0.9)
-    draw_cat(ctx, D, x, y, _av_sc(y, 0.3, 55), face, t, 'walk' if mv else rest_mode)
+    av_cat(ctx, D, x, y, _av_sc(y, 0.36, 60), face, t, 'walk' if mv else rest_mode)
 
 
 def _animals_bin(ctx, t):
     """Binondo by day: pigeons pecking on the plaza, a gray tabby prowling the curb, an aspin begging at the plate eater."""
     av_pigeon_flock(ctx, t, [330, 372, 418, 462, 505], 1582, seed=5)
-    _cat(ctx, t, AV_STRAYCAT[0], 560, 650, 1600, ph=0.1)          # stalking the pigeons
-    y = 1548; av_aspin(ctx, AV_ASPIN[0], 600, y, _av_sc(y, 0.55, 95), 1, t, 'beg')
+    _cat(ctx, t, AV_STRAYCAT[0], 560, 650, 1600, ph=0.1, rest_mode='stalk')   # stalking the pigeons
+    y = 1548; av_aspin(ctx, AV_ASPIN[0], 600, y, _av_sc(y, 0.7, 127), 1, t, 'beg')
 
 
 def _animals_ave(ctx, t):
     """Avenida at night in the rain: an aspin curled up asleep under the cart, a tuxedo cat sheltering in a doorway,
     moths around the street lamps."""
     av_moths(ctx, t, 120, 668); av_moths(ctx, t + 3, 960, 668)
-    y = 1470; av_aspin(ctx, AV_ASPIN[0], 560, y, _av_sc(y, 0.55, 95), -1, t, 'sleep')
+    y = 1470; av_aspin(ctx, AV_ASPIN[0], 560, y, _av_sc(y, 0.7, 127), -1, t, 'sleep')
     _cat(ctx, t, AV_STRAYCAT[2], 430, 430.1, 1132, rest_mode='sit')
 
 
@@ -213,7 +218,7 @@ def _animals_sam(ctx, t):
         av_chicken(ctx, x, y, _av_sc(y, 0.48 if rooster else 0.38, 60), face, t, ph=ph, rooster=rooster,
                    c=(None if rooster else ('#a0522d', '#d4a373', '#6f4518')[k]))
     y = 1150; x, face, mv = av_wander(t, 150, 980, 1.1 * ppm(y), ph=0.2, rest=0.3)
-    av_aspin(ctx, AV_ASPIN[2], x, y, _av_sc(y, 0.55, 95), face, t, 'trot' if mv else 'sniff')
+    av_aspin(ctx, AV_ASPIN[2], x, y, _av_sc(y, 0.7, 127), face, t, 'trot' if mv else 'sniff')
     _cat(ctx, t, AV_STRAYCAT[1], 95, 95.1, 1172)
 
 

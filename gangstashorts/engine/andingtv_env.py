@@ -871,3 +871,9 @@ def av_pigeon_flock(ctx, t, xs, y, seed=3):
         x = bx + math.sin(t * 0.4 + k) * 14
         av_pigeon(ctx, x, yy, s, 1 if math.sin(t * 0.3 + k * 2) > 0 else -1, t, ph=k * 0.27,
                   c=(('#8d99ae', '#5c677d'), ('#adb5bd', '#6c757d'), ('#6c757d', '#343a40'), ('#e9ecef', '#adb5bd'))[k % 4])
+
+# detailed + correct animals override the simple ones above (user 2026-12-11)
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)) if '__file__' in globals() else _HERE, 'andingtv_animals.py')).read())
+AV_STRAYCAT = [dict(kind='cat', fur='#9a8f84', belly='#e6dfd6', eye='#b5e48c', stripes='#5c544c'),          # gray tabby
+               dict(kind='cat', fur='#f8f9fa', belly='#ffffff', eye='#ffd60a', stripes=None, patch='#e8892c'),   # white + orange (calico-ish)
+               dict(kind='cat', fur='#3a3a3a', belly='#f1f1f1', eye='#9ef01a', stripes=None)]                    # tuxedo
