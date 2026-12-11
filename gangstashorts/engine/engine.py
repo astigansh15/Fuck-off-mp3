@@ -1054,6 +1054,7 @@ def draw_footwear(ctx, fx, fy, u, fd, side, color, sole, ow, back=False):
 
 
 HIPPT = {}
+HEADPT = {}      # 'm' mouth, 'sh' shoulder centre (device space) of the last person drawn
 
 
 def draw_garments(ctx, O, P, u, sh_y, hip_y, shw, hipw, nw, ow, t, back, LF):
@@ -2083,6 +2084,8 @@ def draw_person(ctx, P, O, x, y, h, facing='front', t=0.0, action='stand', expr=
     head_rx = 8.2 * u * (1.0 + (bw - 1) * 0.15) * STYLE['head']
     head_ry = 9.6 * u * (1.0 + (bw - 1) * 0.1) * STYLE['head']
     head_cy = -81.9 * u + by - head_ry
+    HEADPT['m'] = ctx.user_to_device(0, head_cy + head_ry * 0.68)
+    HEADPT['sh'] = ctx.user_to_device(0, sh_y)
     shw = 11.5 * u * bw
     hipw = 8.6 * u * (1 + (bw - 1) * 0.8)
     if P.female:
@@ -2976,7 +2979,7 @@ def draw_head(ctx, P, O, cx, cy, rx, ry, facing, t, expr, phase, gaze, talk):
     skin = P.skin
     skin_d = shade(skin, 0.82)
     back = facing == 'back'
-    fo = {'front': 0.0, 'back': 0.0, 'l': -0.28, 'r': 0.28}[facing]
+    fo = _FO_OVR[0] if _FO_OVR[0] is not None else {'front': 0.0, 'back': 0.0, 'l': -0.28, 'r': 0.28}[facing]
     u = rx / 8.2
     # ears
     for k in (-1, 1):
@@ -3823,6 +3826,22 @@ def _face_ref_upper(ctx, P, O, cx, cy, rx, ry, fo, fx, t, e, phase, gaze, u, ski
     ctx.move_to(nx - rx * 0.06, ny + ry * 0.065)
     ctx.curve_to(nx - rx * 0.02, ny + ry * 0.085, nx + rx * 0.02, ny + ry * 0.085, nx + rx * 0.06, ny + ry * 0.065)
     ctx.set_line_width(0.45 * u); col(ctx, nl, 0.8); ctx.stroke()
+    if getattr(P, 'age', 0) >= 1:          # SENIOR (user 2026-12-11 "all kind of age"): crow's feet, eye bags, forehead lines
+        wl = shade(skin, 0.62)
+        ctx.set_line_width(0.42 * u)
+        for k in (-1, 1):
+            exx = fx + k * esx * (1 - abs(fo) * 0.35 * (1 if fo * k < 0 else -0.2))
+            ox = exx + k * erx * 1.25
+            for d in (-0.05, 0.0, 0.05):
+                ctx.move_to(ox, ey + ry * d * 0.6); ctx.line_to(ox + k * rx * 0.09, ey + ry * d * 1.5)
+            col(ctx, wl, 0.75); ctx.stroke()
+            ctx.move_to(exx - erx * 0.8, ey + ry * 0.16)
+            ctx.curve_to(exx - erx * 0.3, ey + ry * 0.21, exx + erx * 0.3, ey + ry * 0.21, exx + erx * 0.8, ey + ry * 0.16)
+            col(ctx, wl, 0.55); ctx.stroke()
+        for dy, w in ((-0.36, 0.34), (-0.28, 0.27)):
+            ctx.move_to(fx - rx * w, cy + ry * dy + ry * 0.02)
+            ctx.curve_to(fx - rx * w * 0.4, cy + ry * dy - ry * 0.015, fx + rx * w * 0.4, cy + ry * dy - ry * 0.015, fx + rx * w, cy + ry * dy + ry * 0.02)
+            col(ctx, wl, 0.5); ctx.stroke()
     return ey, esx, erx
 
 
@@ -4409,7 +4428,26 @@ def _keep_in_frame(ctx, P, O, x, y, h, facing, action, expr, kw):
 _draw_person_flat = draw_person
 
 
+# EXTRA ANGLES (user 2026-12-11 "all kinds of angle facing"): half-side (slight turn) and side profile (strong turn,
+# narrower body) on top of front / back / 3-4 l / 3-4 r.  facing = 'hl' 'hr' (half-side), 'sl' 'sr' (side profile).
+FACING_EXT = {'hl': ('l', -0.14, 0.96), 'hr': ('r', 0.14, 0.96), 'sl': ('l', -0.46, 0.86), 'sr': ('r', 0.46, 0.86)}
+_FO_OVR = [None]
+
+
 def draw_person(ctx, P, O, x, y, h, facing='front', t=0.0, action='stand', expr='neutral', **kw):
+    ext = FACING_EXT.get(facing)
+    if not ext:
+        return _draw_person_25d(ctx, P, O, x, y, h, facing, t, action, expr, **kw)
+    base, fo, sq = ext
+    prev = _FO_OVR[0]; _FO_OVR[0] = fo
+    ctx.save(); ctx.translate(x, 0); ctx.scale(sq, 1); ctx.translate(-x, 0)
+    try:
+        return _draw_person_25d(ctx, P, O, x, y, h, base, t, action, expr, **kw)
+    finally:
+        ctx.restore(); _FO_OVR[0] = prev
+
+
+def _draw_person_25d(ctx, P, O, x, y, h, facing='front', t=0.0, action='stand', expr='neutral', **kw):
     h = h * getattr(P, 'height', 1.0)
     if not STYLE['shade']:
         return _draw_person_flat(ctx, P, O, x, y, h, facing, t, action, expr, **kw)
