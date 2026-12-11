@@ -19,6 +19,8 @@
 - **All ages** in every crowd: kids, teens, adults, seniors.
 - **All angles:** front, back, 3/4, half-side, side profile.
 - **Photo rule:** when the user uploads a photo of a place, add its missing details to that environment.
+- RULE CHECK (2026-12-11): series parts run `rule_check.py` instead of `RULECHECK=off`. Put `"length": [70, 90]` in spec.json (or `RULE_LEN=70-90`) so the other checks stay on (names, cache, plan, countdown wording, lip sync). `LUFS_CHECK=1` checks the previous render near -14 LUFS.
+
 
 ## 3. Pares Scenes
 - The pares cart looks like the real stall:

@@ -9,6 +9,11 @@ and engine/<spec_py> (scene setup). Prints ERROR / WARN lines.
 Exit code 1 if any ERROR, so render_part.sh stops before wasting a render.
 Skip on purpose with RULECHECK=off.
 
+Length range for series parts (e.g. Pares, 70-90 s): put "length": [70, 90] in spec.json,
+or set RULE_LEN=70-90 in the environment. Every other check keeps running.
+Optional loudness check on the previous render: LUFS_CHECK=1 (target -14 LUFS, warns beyond 2 LU).
+Also warns when a gangstashorts caption file does not lead with #gangstashorts.
+
 Rules enforced (from MASTER_RULES.md):
   1. Anding calls Shi "Babe" (never "ni/si/kay Shi" in Anding's lines).
      Shi calls Anding "Andeng"; Elgin calls him "Andro".
@@ -85,11 +90,17 @@ def main(d, spec_py=None):
         if len(tail) >= 3:
             est = tail[2] - FINAL_SHRINK
             lo, hi = 56.0, 60.0
+            rl = os.environ.get('RULE_LEN', '')
+            if S.get('length') and len(S['length']) == 2:
+                lo, hi = float(S['length'][0]), float(S['length'][1])
+            elif re.match(r'^\d+(\.\d+)?-\d+(\.\d+)?$', rl):
+                lo, hi = (float(x) for x in rl.split('-'))
+            custom_len = (lo, hi) != (56.0, 60.0)
             if est > hi + 0.6 or est < lo - 1.0:
                 ERR.append(f'estimated final ~{est:.1f} s is outside {lo:.0f}-{hi:.0f} s (estimate {tail[2]:.2f})')
             elif est > hi or est < lo:
                 WARN.append(f'estimated final ~{est:.1f} s is close to the {lo:.0f}-{hi:.0f} s limit — check after render')
-            elif andingtv and not (57 <= est <= 59.5):
+            elif andingtv and not custom_len and not (57 <= est <= 59.5):
                 WARN.append(f'ANDINGTV target is 57-59 s, estimate ~{est:.1f} s')
     else:
         WARN.append('no plan.json yet -> run skit_build.py first')
@@ -115,6 +126,27 @@ def main(d, spec_py=None):
             wav = os.path.join(d, L['wav'])
             if k in WX and os.path.exists(wav) and os.path.getmtime(wav) > os.path.getmtime(wp) + 1:
                 WARN.append(f'{L["wav"]} is newer than wx.json — if it was re-recorded, clear its cache')
+
+    # 9. caption: gangstashorts posts must lead with #gangstashorts
+    if not andingtv:
+        for cf in ('CAPTION.txt', 'CAPTIONS.txt'):
+            cp = os.path.join(d, cf)
+            if os.path.exists(cp):
+                m = re.search(r'#[A-Za-z]\w*', open(cp, encoding='utf-8', errors='replace').read())
+                if m and m.group(0).lower() != '#gangstashorts':
+                    WARN.append(f'{cf}: first hashtag is {m.group(0)} — #gangstashorts must come first')
+
+    # 10. loudness of the previous render (opt-in, LUFS_CHECK=1)
+    if os.environ.get('LUFS_CHECK') == '1':
+        import glob, subprocess
+        for fm in sorted(glob.glob(os.path.join(d, '*_FINAL.mp4')))[-1:]:
+            r = subprocess.run(['ffmpeg', '-nostats', '-i', fm, '-af', 'ebur128=framelog=quiet', '-f', 'null', '-'],
+                               capture_output=True, text=True)
+            m = re.findall(r'I:\s+(-?\d+(?:\.\d+)?)\s+LUFS', r.stderr)
+            if m:
+                lu = float(m[-1])
+                if abs(lu + 14) > 2:
+                    WARN.append(f'{os.path.basename(fm)} loudness {lu:.1f} LUFS — target -14 (±2)')
 
     # 5 + 7. scene spec checks
     if spec_py:
