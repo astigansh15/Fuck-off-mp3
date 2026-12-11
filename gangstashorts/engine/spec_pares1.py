@@ -100,6 +100,7 @@ def _bin_static(c):
     SS.skyline(c, 'day', seed=9)
     av_row(c, BIN_STORES, BIN_WALLS, seed=3, meta=_META['bin'])
     av_street(c, plaza='#c7b9a3', bricks=True)
+    _bin_details(c)
 
 
 def binondo_market(ctx, t):
@@ -109,11 +110,15 @@ def binondo_market(ctx, t):
     av_cached(ctx, 'bin', _bin_static)
     av_window_life(ctx, t, _META['bin'])
     av_power_lines(ctx, t)
+    av_cable_bundle(ctx, t, -60, 300, 1140, 260, 70, 12, 8, seed=11); av_cable_bundle(ctx, t, 70, 470, 1010, 500, 60, 8, 6, seed=12)
+    av_cable_coil(ctx, 66, 640, 20, 5, 3); av_cable_coil(ctx, 1006, 660, 20, 5, 4)
     av_flock(ctx, t, 'pigeon', 7, 215, 0, seed=2, s=1.5, form='circle', period=16, spread=(240, 70))   # pigeons wheeling over Ongpin
     av_flock(ctx, t, 'swallow', 3, 120, 190, d=-1, seed=5, s=1.3, spread=(520, 110))                 # barn swallows swooping
+    _neon_bin(ctx, t)
     av_lantern_string(ctx, t, -40, 470, 1120, 455, s=70, n=8)
     av_lantern_string(ctx, t + 2, -40, 640, 1120, 660, s=50, n=6, r=20)
     av_walkers(ctx, t, CROWD[:5])
+    av_padyak(ctx, 975, 1166, t, 'TOTOY', '#e63946', flip=True, seed=3)
     _bys(ctx, t, [(0, 330, 1132, 'back'), (1, 905, 1136, 'front'), (2, 870, 1144, 'hl')])
     av_traffic(ctx, t, LANES_BIN)
     _plaza_people(ctx, t, EAT_BIN, VEND_BIN, tag='bin')
@@ -124,6 +129,7 @@ def _ave_static(c):
     SS.skyline(c, 'night', seed=4)
     av_row(c, AVE_STORES, AVE_WALLS, night=True, seed=8, meta=_META['ave'])
     av_street(c, night=True, plaza='#8d8a83')
+    av_road_wear(c, seed=8, night=True)
 
 
 def avenida_night(ctx, t):
@@ -132,17 +138,15 @@ def avenida_night(ctx, t):
     av_sky(ctx, t, 'night', moon=(870, 200), clouds=5)
     av_cached(ctx, 'ave', _ave_static)
     av_window_life(ctx, t, _META['ave'], night=True)
-    for k, (s_, x_, y_, c_) in enumerate((('PARES', 230, 330, '#ff4d6d'), ('SINE', 820, 300, '#4cc9f0'), ('HOTEL', 520, 240, '#ffd60a'))):
-        on = not (k == 2 and (t % 6.0) > 5.6)                              # one sign stutters now and then
-        if on:
-            neon_sign(ctx, s_, x_, y_, 54, c_, t)
+    _neon_ave(ctx, t)
     for k in range(18):                                                     # cinema marquee chasing bulbs
         on = (k + int(t * 8)) % 3 == 0
         fill_ellipse(ctx, 640 + k * 24, 742, 6, 6, '#fff3b0' if on else '#6c5b3a')
     av_power_lines(ctx, t, night=True)
     av_flock(ctx, t, 'bat', 4, 235, 40, d=1, seed=4, s=1.6, form='erratic', spread=(700, 120))       # small bats flitting at night
-    av_wet(ctx, t, [(230, '#ff4d6d'), (520, '#ffd60a'), (820, '#4cc9f0'), (120, '#ffe8a3'), (960, '#ffe8a3')])
+    av_wet(ctx, t, [(230, '#ff4d6d'), (548, '#ffd60a'), (820, '#4cc9f0'), (300, '#7CFC9A'), (790, '#ff5ec4'), (120, '#ffe8a3'), (960, '#ffe8a3')])
     av_walkers(ctx, t, CROWD[2:7], umbrellas=True)
+    av_padyak(ctx, 110, 1166, t, 'NENENG', '#1d3557', cover=True, seed=4)
     _bys(ctx, t, [(3, 700, 1132, 'back'), (1, 260, 1136, 'hr')])
     av_traffic(ctx, t, LANES_AVE, night=True)
     av_lamp(ctx, t, 120); av_lamp(ctx, t, 960)
@@ -154,6 +158,7 @@ def _sam_static(c):
     SS.skyline(c, 'sunset', seed=12)
     av_row(c, SAM_STORES, SAM_WALLS, seed=6, floors=(2, 3, 3, 4, 3), meta=_META['sam'])
     av_street(c, plaza='#cfc6b5')
+    _sam_details(c)
 
 
 def sampaloc_street(ctx, t):
@@ -162,13 +167,19 @@ def sampaloc_street(ctx, t):
     av_sky(ctx, t, 'sunset', sun=(170, 430), birds=0)
     av_cached(ctx, 'sam', _sam_static)
     av_window_life(ctx, t, _META['sam'])
-    av_laundry(ctx, t, 60, 560, 420, 575, seed=2); av_laundry(ctx, t, 660, 600, 1040, 590, seed=5)
+    av_laundry(ctx, t, 60, 560, 420, 575, seed=2); av_laundry(ctx, t, 735, 600, 1040, 590, seed=5)
     av_tree(ctx, t, 40, 1166, 0.8); av_tree(ctx, t + 1.7, 1050, 1166, 0.85)
-    av_power_lines(ctx, t, poles=(250, 830))
+    av_concrete_pole(ctx, t, 250, num='411', lamp_dir=1, seed=1); av_concrete_pole(ctx, t, 830, num='412', lamp_dir=-1, seed=2)
+    av_cable_mess(ctx, t, (250, 830), top=250, drops=((120, 520), (520, 470), (700, 610), (960, 470)))
+    av_tarp(ctx, t, 520, 296, 360, 74, seed=1)
+    av_tin_ad(ctx, 842, 668, 76, 96)                                        # painted tin sign on the pole (invented)
     av_flock(ctx, t, 'egret', 5, 150, 55, d=1, seed=3, s=1.1, form='v')                             # egrets flying home at sunset
     av_flock(ctx, t, 'maya', 8, 300, 150, d=-1, seed=7, s=1.4, spread=(300, 60))                      # maya flock, bounding flight
+    _neon_sam(ctx, t)
     av_banderitas(ctx, t, -20, 420, 1100, 430, s=60, n=22)
     av_walkers(ctx, t, CROWD_STUDENTS)
+    av_tambayan(ctx, t, 360, 1150)
+    av_padyak(ctx, 150, 1166, t, 'JOSUE', '#e85d04', seed=1); av_padyak(ctx, 965, 1166, t, 'MANG BERT', '#2a9d8f', flip=True, seed=2)
     _bys(ctx, t, [(3, 560, 1134, 'front'), (0, 600, 1138, 'sl'), (2, 330, 1140, 'back')])
     av_traffic(ctx, t, LANES_SAM)
     for k in range(3):                                                      # golden light shafts
@@ -176,6 +187,56 @@ def sampaloc_street(ctx, t):
         poly(ctx, [(170, 430), (260 + k * 260, 1920), (420 + k * 260, 1920)], '#ffd6a5', a)
     _plaza_people(ctx, t, EAT_SAM, VEND_SAM, tag='sam')
     _animals_sam(ctx, t)
+
+
+# ── REAL STREET DETAILS (from the user's reference photo, 2026-12-11) ───────
+def _sam_details(c):
+    av_rooftop(c, 440, 160, 560, seed=2)                                   # unfinished top floor, tank, dish
+    av_brgy_sign(c, 578, 580, 140, brgy='411', zone='42')                    # barangay welcome board
+    av_yero_awning(c, 430, 846, 120, 40, seed=3)                            # rusty yero over the side door
+    av_road_wear(c, seed=5)
+
+
+def _bin_details(c):
+    av_rooftop(c, 20, 158, 420, rebar=False, seed=4)                        # water tank + dish on the yellow block
+    av_tin_ad(c, 80, 548, 62, 90, line1='SARAP', line2='MAG-HOPIA!', brand='HOPIA', sub='HOPIA NI AH TING')
+    av_road_wear(c, seed=6)
+
+
+# ── NEON SIGNS (user 2026-12-11: "add some neon sign") ──────────────────────
+def _neon_ave(ctx, t):
+    """Avenida 1970s night: the whole strip is neon."""
+    lv = av_neon_sign(ctx, t, 230, 318, 'PARES', '#ff4d6d', 56, icon='bowl', icon_c='#ffd60a', border='#4cc9f0',
+                      sub='MAMI · LUGAW · SIOPAO', sub_c='#f1faee', seed=1, cable_to=(230, 400))
+    av_neon_glow_wall(ctx, 230, 318, 260, 150, '#ff4d6d', lv)
+    lv = av_neon_blade(ctx, t, 548, 200, 'HOTEL', '#ffd60a', 44, wall_side=-1, border='#ff4d6d', dead=1, seed=3)
+    av_neon_glow_wall(ctx, 548, 330, 150, 220, '#ffd60a', lv)
+    av_neon_arrow(ctx, t, 548, 520, 120, '#ffd60a', lv, d=-1, n=5)
+    lv = av_neon_sign(ctx, t, 830, 300, 'SINE', '#4cc9f0', 60, icon='star', icon_c='#ffd60a', border='#ff5ec4',
+                      mode='stutter', seed=4)
+    av_neon_glow_wall(ctx, 830, 300, 230, 140, '#4cc9f0', lv)
+    lv = av_neon_sign(ctx, t, 790, 648, 'KARAOKE', '#ff5ec4', 40, family='Pacifico', icon='mic', icon_c='#4cc9f0', seed=6)
+    av_neon_glow_wall(ctx, 790, 648, 240, 120, '#ff5ec4', lv)
+    lv = av_neon_sign(ctx, t, 270, 652, 'BUKAS 24 ORAS', '#7CFC9A', 34, border='#ffd60a', seed=8, mode='stutter')
+    av_neon_glow_wall(ctx, 270, 652, 200, 90, '#7CFC9A', lv)
+
+
+def _neon_bin(ctx, t):
+    """Binondo by day: restaurant neon left on in daylight (colours visible, glow faint)."""
+    av_neon_blade(ctx, t, 1010, 230, 'KAINAN', '#ff3b3b', 40, wall_side=-1, border='#ffd60a', lit=0.85, day=True, seed=2)
+    av_neon_sign(ctx, t, 300, 668, 'SIOPAO', '#ff3b3b', 40, icon='bowl', icon_c='#ffd60a', border='#7CFC9A', lit=0.8, day=True, seed=3)
+    av_neon_sign(ctx, t, 760, 668, 'TSAA', '#7CFC9A', 40, family='Lobster', icon='cup', icon_c='#f1faee', lit=0.0, day=True)  # switched off
+
+
+def _neon_sam(ctx, t):
+    """Sampaloc at sunset: shops switching their neon on for the night (start-up flicker)."""
+    T = t % 30.0
+    lv = av_neon_sign(ctx, t, 300, 690, 'LUGAWAN', '#ff9f1c', 40, icon='bowl', icon_c='#f1faee', border='#ff4d6d',
+                      t_on=None if t > 30 else 2.0, seed=1)
+    av_neon_glow_wall(ctx, 300, 690, 200, 100, '#ff9f1c', lv * 0.6)
+    lv = av_neon_sign(ctx, t, 1000, 640, 'PRINT', '#4cc9f0', 34, border='#f1faee', t_on=None if t > 30 else 5.0, seed=2)
+    av_neon_blade(ctx, t, 448, 230, 'KTV', '#ff5ec4', 46, wall_side=-1, border='#4cc9f0', mode='stutter', seed=5,
+                  t_on=None if t > 30 else 8.0)
 
 
 # ── ANIMALS (depend on the place) + BYSTANDERS (all angles) ──────────────────

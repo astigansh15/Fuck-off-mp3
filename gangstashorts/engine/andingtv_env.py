@@ -877,3 +877,7 @@ exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)) if '__file__' 
 AV_STRAYCAT = [dict(kind='cat', fur='#9a8f84', belly='#e6dfd6', eye='#b5e48c', stripes='#5c544c'),          # gray tabby
                dict(kind='cat', fur='#f8f9fa', belly='#ffffff', eye='#ffd60a', stripes=None, patch='#e8892c'),   # white + orange (calico-ish)
                dict(kind='cat', fur='#3a3a3a', belly='#f1f1f1', eye='#9ef01a', stripes=None)]                    # tuxedo
+# detailed tube neon signs (user 2026-12-11: "add some neon sign")
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)) if '__file__' in globals() else _HERE, 'andingtv_neon.py')).read())
+# real Manila street details from the user's reference photo (user 2026-12-11)
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)) if '__file__' in globals() else _HERE, 'andingtv_streetlife.py')).read())
