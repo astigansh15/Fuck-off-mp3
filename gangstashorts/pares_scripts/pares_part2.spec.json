@@ -1,0 +1,94 @@
+{
+ "prefix": "andingtv_pares_part2",
+ "badge": "PARES CULTURE PART 2 OF 3",
+ "pad": 0.45,
+ "hook": {
+  "wav": "HOOK.wav",
+  "who": "ANDING",
+  "text": "Bakit pila-pila ang pares nang alas-tres?",
+  "gap": 0.0,
+  "rw": 0.18,
+  "to": 2.9
+ },
+ "lines": [
+  {
+   "wav": "L00.wav",
+   "who": "ALING_BEBANG",
+   "ex": "happy",
+   "text": "Anding! Bagong luto, order ka na!"
+  },
+  {
+   "wav": "L01.wav",
+   "who": "ANDING",
+   "ex": "happy",
+   "text": "Ala eh, salamat po, Aling Bebang!"
+  },
+  {
+   "wav": "L02.wav",
+   "who": "ANDING",
+   "ex": "serious",
+   "text": "Mga kababayan, ito ang Retiro sa Quezon City, na ngayon ay N.S. Amoranto. Dito, ayon sa mga kuwento, naging alamat ang pares noong dekada otsenta.",
+   "narr": true
+  },
+  {
+   "wav": "L03.wav",
+   "who": "ANDING",
+   "ex": "happy",
+   "text": "Ang sikreto daw? Mas malapot na sabaw, beef na halos natutunaw, at sinangag na amoy bawang. Ala eh, swak na swak!",
+   "narr": true
+  },
+  {
+   "wav": "L04.wav",
+   "who": "MANG_KANOR",
+   "ex": "happy",
+   "text": "Anding! Tara, sabay na tayo, gutom na ako!"
+  },
+  {
+   "wav": "L05.wav",
+   "who": "ANDING",
+   "ex": "happy",
+   "text": "Sige po, Mang Kanor, ga!"
+  },
+  {
+   "wav": "L06.wav",
+   "who": "ANDING",
+   "ex": "serious",
+   "text": "Bakit may pila kahit alas-tres ng umaga? Kasi bukas sila buong gabi: para sa mga taxi driver, call center agents, at mga galing sa gimik.",
+   "narr": true
+  },
+  {
+   "wav": "L07.wav",
+   "who": "ANDING",
+   "ex": "happy",
+   "text": "Mainit, mura, at mabilis ihain. Isang bowl lang, busog ka na hanggang tanghali. Ala eh, 'yan ang tunay na midnight snack ng Maynila!",
+   "narr": true
+  },
+  {
+   "wav": "L08.wav",
+   "who": "JOYCE",
+   "ex": "happy",
+   "text": "Kuya Anding! Pa-picture naman bago kumain!"
+  },
+  {
+   "wav": "L09.wav",
+   "who": "ANDING",
+   "ex": "happy",
+   "text": "Sige, Joyce! Pero pares muna, ga!"
+  },
+  {
+   "wav": "L10.wav",
+   "who": "ANDING",
+   "ex": "serious",
+   "text": "Dito rin sumikat ang pares na may kasamang mami, at sa ilang pwesto, libre pa ang dagdag na sabaw basta doon ka kumain.",
+   "narr": true
+  },
+  {
+   "wav": "L11.wav",
+   "who": "ANDING",
+   "ex": "serious",
+   "text": "Pero ngayon, may bagong bersyon ang pares na sobrang laki, nag-viral pa sa social media... Ala eh, abangan n'yo sa Part 3, ga!",
+   "narr": true
+  }
+ ],
+ "comic": true
+}

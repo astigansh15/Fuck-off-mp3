@@ -1,0 +1,94 @@
+{
+ "prefix": "andingtv_pares_part3",
+ "badge": "PARES CULTURE PART 3 OF 3",
+ "pad": 0.45,
+ "hook": {
+  "wav": "HOOK.wav",
+  "who": "ANDING",
+  "text": "Gaano kalaki ang pares ngayon?",
+  "gap": 0.0,
+  "rw": 0.18,
+  "to": 2.9
+ },
+ "lines": [
+  {
+   "wav": "L00.wav",
+   "who": "KUYA_BOYET",
+   "ex": "happy",
+   "text": "Anding! Overload ka ba ngayon?"
+  },
+  {
+   "wav": "L01.wav",
+   "who": "ANDING",
+   "ex": "happy",
+   "text": "Ala eh, sige po, Kuya Boyet!"
+  },
+  {
+   "wav": "L02.wav",
+   "who": "ANDING",
+   "ex": "serious",
+   "text": "Mga kababayan, ito ang pares overload: dagdag na beef, itlog, chicharon, at minsan pati lumpia, sa iisang bowl. Nag-viral ito sa social media nitong mga nakaraang taon.",
+   "narr": true
+  },
+  {
+   "wav": "L03.wav",
+   "who": "ANDING",
+   "ex": "happy",
+   "text": "Pero tandaan: masarap ang marami, pero mas masarap kung may kasalo. Ala eh, share-share tayo, ga!",
+   "narr": true
+  },
+  {
+   "wav": "L04.wav",
+   "who": "CHEF_MIGS",
+   "ex": "happy",
+   "text": "Kuya Anding! Ituturo ko ang pares sa bahay!"
+  },
+  {
+   "wav": "L05.wav",
+   "who": "ANDING",
+   "ex": "happy",
+   "text": "Sige, Chef Migs, turuan mo kami!"
+  },
+  {
+   "wav": "L06.wav",
+   "who": "ANDING",
+   "ex": "serious",
+   "text": "Simple lang ang pares sa bahay: palambutin ang beef brisket nang dalawa hanggang tatlong oras, tapos lagyan ng toyo, asukal, star anise, at bawang.",
+   "narr": true
+  },
+  {
+   "wav": "L07.wav",
+   "who": "ANDING",
+   "ex": "happy",
+   "text": "Ihain sa mainit na sinangag, kasama ang sabaw na may dahon ng sibuyas. Ala eh, parang nasa Retiro ka na rin!",
+   "narr": true
+  },
+  {
+   "wav": "L08.wav",
+   "who": "LOLA_PACING",
+   "ex": "happy",
+   "text": "Anding, apo! Salamat sa kuwento ng pares!"
+  },
+  {
+   "wav": "L09.wav",
+   "who": "ANDING",
+   "ex": "happy",
+   "text": "Ala eh, kayo po ang bida, Lola Pacing!"
+  },
+  {
+   "wav": "L10.wav",
+   "who": "ANDING",
+   "ex": "serious",
+   "text": "Mula Binondo, Avenida, España, hanggang Retiro: ang pares ay kuwento ng sipag, ng gutom, at ng pagsasalo ng mga Pilipino.",
+   "narr": true
+  },
+  {
+   "wav": "L11.wav",
+   "who": "ANDING",
+   "ex": "happy",
+   "text": "Kayo, saan ang paborito n'yong pares? Comment n'yo na! At sundan ang ANDINGTV para sa susunod na kuwento, ga!",
+   "narr": true
+  }
+ ],
+ "comic": true
+}
