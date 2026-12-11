@@ -94,6 +94,95 @@ def _moo(d, f0s, f1s, form, breath=0.12):
 
 
 def make(kind):
+    if kind == 'clink':                      # spoon / ladle tapping a ceramic bowl: two bright inharmonic pings
+        d = 0.7; n = int(d * SR); y = np.zeros(n); t = np.arange(int(0.4 * SR)) / SR
+        for st, a in ((0.0, 1.0), (0.22, 0.6)):
+            p = sum(np.sin(2 * np.pi * f * t) * w for f, w in ((2450, 1), (3920, 0.5), (5310, 0.3))) * np.exp(-t * 18)
+            i = int(st * SR); y[i:i + len(p)] += a * p[:n - i]
+        return norm(y)
+    if kind == 'ladle':                      # metal ladle scrape on the pot rim + pour splash
+        d = 1.2; n = int(d * SR); t = np.arange(n) / SR
+        scr = lp(noise(d), 0.5) * np.sin(2 * np.pi * 1800 * t) * np.exp(-t * 6) * 0.5
+        sp = lp(noise(d), 0.12) * np.interp(t, [0, .45, .55, .9, 1.2], [0, 0, 1, .6, 0])
+        return norm(scr + sp)
+    if kind == 'slurp':                      # sipping hot broth: airy rising noise + liquid bubbles
+        d = 0.9; n = int(d * SR); t = np.arange(n) / SR
+        y = bp_sweep(d, 500, 2400, 0.08) * np.interp(t, [0, .1, .6, .9], [0, 1, .8, 0]) * 0.6
+        for k in range(8):
+            m = int(0.03 * SR); tt = np.arange(m) / SR; i = int(rng.uniform(0.1, 0.7) * SR)
+            y[i:i + m] += np.sin(2 * np.pi * rng.uniform(300, 600) * (1 + 6 * tt) * tt) * np.exp(-tt * 90) * 0.5
+        return norm(y)
+    if kind == 'sizzle':                     # oil sizzle bed (2.5 s)
+        d = 2.5; n = int(d * SR)
+        y = (noise(d) - lp(noise(d), 0.3)) * 0.5
+        for k in range(120):
+            i = int(rng.uniform(0, d - 0.01) * SR); y[i:i + 60] += rng.standard_normal(60) * rng.uniform(0.5, 1.5)
+        return norm(y * env(n, 0.3, 0.6))
+    if kind == 'coo':                        # rock pigeon: soft low "hoo-roo-coo"
+        y = []
+        for f0, d in ((520, 0.22), (470, 0.3), (430, 0.45)):
+            n = int(d * SR); t = np.arange(n) / SR
+            fm = f0 * (1 + 0.08 * np.sin(np.pi * t / d)) + 25 * np.sin(2 * np.pi * 28 * t)
+            y.append(np.sin(2 * np.pi * np.cumsum(fm) / SR) * np.sin(np.pi * t / d) ** 1.5); y.append(np.zeros(int(0.05 * SR)))
+        return norm(lp(np.concatenate(y), 0.25))
+    if kind == 'flap':                       # wings taking off: rapid noisy flutters
+        d = 1.0; n = int(d * SR); y = np.zeros(n)
+        for k in range(12):
+            m = int(0.05 * SR); tt = np.arange(m) / SR; i = int(k * 0.07 * SR)
+            y[i:i + m] += lp(rng.standard_normal(m), 0.35) * np.sin(np.pi * tt / 0.05) * (1 - k / 14)
+        return norm(y)
+    if kind == 'hooves':                     # horse trotting on asphalt: clip-clop pairs (3 s)
+        d = 3.0; n = int(d * SR); y = np.zeros(n)
+        for k in range(14):
+            for off, f in ((0.0, 900), (0.07, 700)):
+                m = int(0.05 * SR); tt = np.arange(m) / SR; i = int((k * 0.21 + off) * SR)
+                if i + m < n:
+                    y[i:i + m] += (np.sin(2 * np.pi * f * tt) + 0.6 * rng.standard_normal(m)) * np.exp(-tt * 80)
+        return norm(y * np.interp(np.arange(n) / SR, [0, .5, 2.5, 3], [.3, 1, 1, .3]))
+    if kind == 'neigh':                      # short horse snort (nostril flutter), not a loud whinny
+        d = 0.8; n = int(d * SR); t = np.arange(n) / SR
+        y = lp(noise(d), 0.25) * (1 + np.sin(2 * np.pi * 38 * t)) * np.interp(t, [0, .05, .5, .8], [0, 1, .6, 0])
+        return norm(y)
+    if kind == 'rooster':                    # tilaok: "ko-ko-ro-KOOO" with a pitch rise and fall
+        segs = ((520, 560, 0.12), (560, 600, 0.12), (600, 680, 0.16), (700, 820, 0.7))
+        y = []
+        for f0, f1, d in segs:
+            n = int(d * SR); u = np.linspace(0, 1, n)
+            f = f0 + (f1 - f0) * np.sin(np.pi * u * 0.8)
+            ph = np.cumsum(f) / SR; src = (2 * (ph % 1) - 1) + 0.15 * rng.standard_normal(n)
+            v = reson(src, 1400, 300) + 0.6 * reson(src, 2600, 400)
+            y.append(v * np.sin(np.pi * u) ** 0.6); y.append(np.zeros(int(0.03 * SR)))
+        return norm(np.concatenate(y))
+    if kind == 'cluck':                      # hens: a few short "buk-buk" clucks
+        d = 1.4; n = int(d * SR); y = np.zeros(n)
+        for st in (0.0, 0.18, 0.5, 0.66, 1.0):
+            m = int(0.09 * SR); u = np.linspace(0, 1, m); f = 380 + 160 * u
+            src = 2 * ((np.cumsum(f) / SR) % 1) - 1
+            v = reson(src, 1100, 260) * np.sin(np.pi * u) ** 0.5
+            i = int(st * SR); y[i:i + m] += v
+        return norm(y)
+    if kind == 'meow':                       # cat "mi-aw": formant glide i -> a -> u
+        d = 0.75; n = int(d * SR); u = np.linspace(0, 1, n)
+        f0 = 560 + 180 * np.sin(np.pi * u)
+        src = 2 * ((np.cumsum(f0) / SR) % 1) - 1
+        y = reson(src, np.interp(u, [0, .4, 1], [2400, 1100, 700]), 200) + 0.5 * reson(src, 3200, 300)
+        return norm(y * np.sin(np.pi * u) ** 0.7)
+    if kind == 'bark':                       # aspin: two short "arf" barks, far away
+        d = 0.9; n = int(d * SR); y = np.zeros(n)
+        for st in (0.0, 0.3):
+            m = int(0.16 * SR); u = np.linspace(0, 1, m); f0 = 420 - 140 * u
+            src = 2 * ((np.cumsum(f0) / SR) % 1) - 1 + 0.4 * rng.standard_normal(m)
+            v = reson(src, 900, 250) + 0.6 * reson(src, 1700, 300)
+            i = int(st * SR); y[i:i + m] += v * np.exp(-u * 3)
+        return norm(lp(y, 0.5))
+    if kind == 'neon_hum':                   # neon transformer hum + buzz (4 s bed)
+        d = 4.0; n = int(d * SR); t = np.arange(n) / SR
+        y = np.sin(2 * np.pi * 120 * t) * 0.6 + 0.3 * np.sign(np.sin(2 * np.pi * 120 * t)) * 0.3 + 0.05 * noise(d)
+        y *= 1 - 0.6 * (rng.uniform(size=n) < 0.0) ; return norm(y * env(n, 0.4, 0.6))
+    if kind == 'jeep_idle':                  # diesel jeepney passing: chug + rumble
+        d = 3.0; n = int(d * SR); t = np.arange(n) / SR
+        ch = np.sin(2 * np.pi * 26 * t) ** 8 * lp(noise(d), 0.15) * 3
+        return norm((ch + lp(noise(d), 0.03) * 2) * np.sin(np.pi * t / d) ** 2)
     if kind == 'moo':                        # domestic cow: mid "mmm-OOO-oh"
         return _moo(1.7, [118, 150, 158, 140, 112], [420, 520, 560, 480], (900, 2300))
     if kind == 'carabao':                    # water buffalo: deeper, longer, groaning low call
@@ -356,7 +445,8 @@ DEFAULT_DB = dict(rewind=-15, tape_stop=-17, whoosh=-20, riser=-20, siren=-21, c
                   paper=-20, door=-17, plane=-21, beep=-22, hydraulic=-20,
                   thunder=-13, rain=-27, moto=-19, moto_rev=-18, car=-22, car_pass=-20, screech=-20, horn=-21, car_door=-18,
                   gun_cock=-16, glass=-20, pop=-17, footsteps=-21, knock=-16, keyboard=-22, shutter=-19, radio=-21, heli=-21,
-                  boat=-22, skate=-22, bike_bell=-21, murmur=-27, gasp=-21, drumroll=-19, stamp=-16, vinyl=-25, chime=-20, moo=-15, carabao=-14, boil=-24, tick=-20)
+                  boat=-22, skate=-22, bike_bell=-21, murmur=-27, gasp=-21, drumroll=-19, stamp=-16, vinyl=-25, chime=-20, moo=-15, carabao=-14, boil=-24, tick=-20, clink=-24, ladle=-25, slurp=-25, sizzle=-29, coo=-27, flap=-26,
+                  hooves=-23, neigh=-26, rooster=-24, cluck=-27, meow=-27, bark=-28, neon_hum=-33, jeep_idle=-23)
 
 
 def read(fn):

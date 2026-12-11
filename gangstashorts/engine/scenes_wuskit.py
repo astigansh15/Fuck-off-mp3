@@ -734,6 +734,11 @@ def make_group(gi, G):
                     act = 'shrug'
                 elif _gk == 'hips':
                     act = 'hips'
+                elif _gk in ('point', 'idle_talk', 'clap', 'cheer_one', 'hands_up'):
+                    act = _gk
+                elif _gk in ('look', 'look_talk'):    # teacher looks at the subject (the cart in the middle) and points / explains
+                    act = 'point' if _gk == 'look' else 'idle_talk'
+                    face = 'l' if x > W / 2 else 'r'
             _ao = globals().get('ACT_OVR', {}).get(n)       # spec ACT_OVR = {name: (first_line, last_line, act)} e.g. dancing
             if _ao and _ao[0] <= li <= _ao[1]:
                 act = _ao[2]

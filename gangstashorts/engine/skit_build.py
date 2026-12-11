@@ -67,12 +67,12 @@ a0 = hk.get('from', 0.0)
 a1 = hk.get('to') or (wx[HL['wav'][:-4]][-1]['e'] + 0.15)
 seg = v[int(a0 * sr):int(a1 * sr)]
 b, bsr = rd(os.path.join(D, 'music', 'beat.wav'))
-chunk = b[int(4 * bsr):int(5.6 * bsr)][::-1]
+chunk = b[int(4 * bsr):int((4 + hk.get('rw', 1.6)) * bsr)][::-1]
 idx = np.arange(0, len(chunk), 2 * bsr / sr)
 rw = np.interp(idx, np.arange(len(chunk)), chunk)
 rw = rw / (np.abs(rw).max() + 1) * 9000 * np.linspace(0.3, 1, len(rw))
 f = int(0.03 * sr); rw[-f:] *= np.linspace(1, 0, f)
-gap = np.zeros(int(0.35 * sr))
+gap = np.zeros(int(hk.get('gap', 0.35) * sr))
 out = np.concatenate([seg, gap, rw]).clip(-32768, 32767).astype(np.int16)
 o = wave.open(os.path.join(D, 'HOOK.wav'), 'wb'); o.setnchannels(1); o.setsampwidth(2); o.setframerate(sr); o.writeframes(out.tobytes()); o.close()
 H = round(len(out) / sr, 2)
@@ -94,7 +94,7 @@ for L in S['lines']:
     speakers.append(L['who']); exprs.append(L.get('ex', 'serious'))
     t += re_
 plan = dict(src=os.path.basename(D), out=os.path.basename(D), prefix=S['prefix'], narr='HOOK.wav', maxgap=S.get('maxgap', 0.4), words='HOOK',
-            groups=groups, banter=[], tail=[3.6, round(t, 3), round(t + 3.6, 3), ''], badge=S['badge'],
+            groups=groups, banter=[], tail=[3.6, round(t, 3), round(t + 3.6, 3), ''], badge=S['badge'], comic=S.get('comic', False),
             fix={}, exprs=exprs, looks=[None] * len(groups), outfits={}, mascot=False, speakers=speakers,
             members=sorted(set(speakers)))
 json.dump(plan, open(os.path.join(D, 'plan.json'), 'w'), indent=1)

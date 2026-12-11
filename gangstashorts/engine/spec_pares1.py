@@ -9,6 +9,7 @@ _HERE = os.path.dirname(os.path.abspath(__file__))
 exec(open(os.path.join(_HERE, 'spec_compton_common.py')).read())
 exec(open(os.path.join(_HERE, 'iconic.py')).read())
 exec(open(os.path.join(_HERE, 'andingtv_env.py')).read())
+exec(open(os.path.join(_HERE, 'andingtv_info.py')).read())
 H_FRONT = 430          # Pampanga-style bigger chibi hosts
 PET_SEED = 41
 exec(open(os.path.join(_HERE, 'pets.py')).read())       # the user's own pets wander in (ANDINGTV rule)
@@ -322,21 +323,89 @@ def _span(first, last):
 def _cues(first, last, lanes):
     out = []
     for tt, kind in av_pass_times(lanes, _span(first, last) - 1.0):
-        snd = {'jeep': 'car_pass', 'car': 'car_pass', 'trike': 'moto', 'kalesa': 'footsteps'}[kind]
+        snd = {'jeep': 'jeep_idle', 'car': 'car_pass', 'trike': 'moto', 'kalesa': 'hooves'}[kind]
         out.append((first, max(0.0, tt - 0.8), snd))
         if kind == 'jeep' and int(tt) % 2 == 0:
             out.append((first, tt, 'horn'))
+        if kind == 'kalesa':
+            out.append((first, tt + 0.6, 'neigh'))
     return out
+
+# ── ENVIRONMENT SFX (user 2026-12-11: "add all kind of sound effects in the environment") ─────────────────
+# every set gets its own layer: the cart (pot boiling, ladle, spoons clinking on bowls, someone sipping), the animals
+# you can see (pigeons, cats, aspin, rooster + hens), the street (jeepneys, kalesa hooves, tricycles, padyak bell, neon hum).
+def _amb(first, last, beds=(), every=()):
+    span = _span(first, last)
+    out = []
+    for kind, step in beds:                       # looping beds
+        tt = 0.2
+        while tt < span - 0.5:
+            out.append((first, round(tt, 2), kind)); tt += step
+    for kind, t0, step in every:                  # spot sounds
+        tt = t0
+        while tt < span - 0.6:
+            out.append((first, round(tt, 2), kind)); tt += step
+    return out
+
+
+AMB_BIN = _amb(0, 3, beds=(('boil', 3.9),), every=(('ladle', 2.1, 6.4), ('clink', 3.3, 5.1), ('slurp', 4.4, 8.4),
+                                                    ('coo', 1.2, 7.3), ('flap', 9.5, 17.0), ('bark', 6.0, 13.0),
+                                                    ('meow', 15.5, 21.0), ('chime', 11.0, 19.0)))
+AMB_AVE = _amb(4, 7, beds=(('boil', 3.9), ('neon_hum', 3.8)), every=(('ladle', 1.6, 6.4), ('clink', 2.9, 5.6),
+                                                                      ('slurp', 5.2, 8.4), ('meow', 8.0, 16.0)))
+AMB_SAM = _amb(8, 11, beds=(('boil', 3.9),), every=(('rooster', 1.5, 13.0), ('cluck', 4.2, 7.5), ('ladle', 2.4, 6.4),
+                                                    ('clink', 3.6, 5.3), ('slurp', 6.1, 8.4), ('bark', 9.0, 14.0),
+                                                    ('bike_bell', 5.5, 12.0)))
+
+
+# ── ANDING TEACHER BODY LANGUAGE + COMIC INFO BUBBLES (user 2026-12-11) ─────
+# Anding explains like a teacher: opens with a presenting palm, talks with his hands, thinks on the questions, turns to the
+# cart and points at the pares when he names what is in it, big V on the punchlines; it varies line by line.
+GESTURE = {
+    0: [(0.0, 1.0, 'present')], 1: [(0.0, 1.0, 'idle_talk')],
+    2: [(0.0, 0.14, 'present'), (0.14, 0.42, 'idle_talk'), (0.42, 0.62, 'think'), (0.62, 1.0, 'look')],
+    3: [(0.0, 0.45, 'look'), (0.45, 0.68, 'look_talk'), (0.72, 1.0, 'big')],
+    4: [(0.0, 1.0, 'present')], 5: [(0.0, 1.0, 'idle_talk')],
+    6: [(0.0, 0.3, 'think'), (0.3, 0.46, 'idle_talk'), (0.46, 0.62, 'present'), (0.62, 1.0, 'look')],
+    7: [(0.0, 0.2, 'look'), (0.2, 0.48, 'idle_talk'), (0.5, 0.72, 'shrug'), (0.76, 1.0, 'big')],
+    8: [(0.0, 1.0, 'hands_up')], 9: [(0.0, 1.0, 'idle_talk')],
+    10: [(0.0, 0.3, 'present'), (0.3, 0.6, 'idle_talk'), (0.6, 1.0, 'look')],
+    11: [(0.0, 0.3, 'think'), (0.3, 0.66, 'idle_talk'), (0.7, 1.0, 'present')],
+}
+INFO = {   # line: [(seconds into the line, icon, label)]
+    2: [(8.0, 'braise', 'BRAISING'), (8.9, 'soy', 'TOYO'), (9.35, 'anise', 'STAR ANISE'), (10.25, 'sugar', 'ASUKAL'),
+        (11.05, 'flame', 'MAHINANG APOY')],
+    3: [(0.0, 'brisket', 'BEEF BRISKET'), (0.9, 'litid', 'LITID'), (3.7, 'sabaw', 'MALAPOT NA SABAW')],
+    6: [(0.2, 's70', "DEKADA '70"), (6.6, 'pairs', 'BEEF + SINANGAG')],
+    7: [(1.1, 'sabaw', 'MAINIT NA SABAW'), (2.4, 'price', 'MURA!'), (3.8, 'clock', 'MADALING-ARAW'),
+        (6.2, 'aroma', 'AMOY HANGGANG KANTO')],
+    10: [(4.7, 'baon', 'KAPOS SA BAON'), (6.4, 'mami', 'PARES MAMI'), (7.35, 'chicken', 'CHICKEN PARES')],
+    11: [(2.25, 'qc', 'QUEZON CITY?')],
+}
+
+
+def _front(ctx, t, tg, li, pos):
+    items = INFO.get(li)
+    if not items:
+        return
+    s0, s1 = LINES[li]['start'], LINES[li]['end']
+    for k, (sec, icon, label) in enumerate(items):
+        a = s0 + sec - 0.1
+        b = min(s0 + items[k + 1][0] - 0.1 if k + 1 < len(items) else s1, a + 2.8)
+        b = max(b, a + 1.0)
+        ax = pos.get('ANDING', (875, 1662, 430))
+        info_bubble(ctx, tg, a, b, icon, label, 420, 800, (ax[0], ax[1] - ax[2] * 0.95), t)
+
 
 # ── GROUPS ────────────────────────────────────────────────────────────────────
 
 GROUPS = [
     dict(lines=[0, 1, 2, 3], cast=['LOLO_LIMS', 'ANDING'], vo=(), lay='duo_w', bg='binondo_market', hand=(),
-         no_gesture=True, ex='happy', wardrobe='none', title='BINONDO, MAYNILA', sfx=_cues(0, 3, LANES_BIN)),
+         no_gesture=False, ex='happy', wardrobe='none', front=_front, title='BINONDO, MAYNILA', sfx=_cues(0, 3, LANES_BIN) + AMB_BIN),
     dict(lines=[4, 5, 6, 7], cast=['MANONG_ROGER', 'ANDING'], vo=(), lay='duo_w', bg='avenida_night', weather='rain',
-         hand=(), no_gesture=True, ex='happy', wardrobe='none', title='AVENIDA RIZAL, MAYNILA', sfx=_cues(4, 7, LANES_AVE)),
+         hand=(), no_gesture=False, ex='happy', wardrobe='none', front=_front, title='AVENIDA RIZAL, MAYNILA', sfx=_cues(4, 7, LANES_AVE) + AMB_AVE),
     dict(lines=[8, 9, 10, 11], cast=['ESTUDIANTE', 'ANDING'], vo=(), lay='duo_w', bg='sampaloc_street', hand=(),
-         no_gesture=True, ex='happy', wardrobe='none', title='SAMPALOC · ESPAÑA, MAYNILA', sfx=_cues(8, 11, LANES_SAM)),
+         no_gesture=False, ex='happy', wardrobe='none', front=_front, title='SAMPALOC · ESPAÑA, MAYNILA', sfx=_cues(8, 11, LANES_SAM) + AMB_SAM),
 ]
 
 LISTEN = {}
@@ -348,8 +417,8 @@ for _i in (2, 3, 6, 7, 10, 11):
 
 ADDR = {0: 'ANDING', 1: 'LOLO_LIMS', 2: None, 3: None, 4: 'ANDING', 5: 'MANONG_ROGER', 6: None, 7: None,
         8: 'ANDING', 9: 'ESTUDIANTE', 10: None, 11: None}
-LABELS = {0: ('BINONDO, MAYNILA', 'PINAKAMATANDANG CHINATOWN SA MUNDO'), 4: ('AVENIDA RIZAL, MAYNILA', 'DEKADA SITENTA'),
-          8: ('SAMPALOC · ESPAÑA, MAYNILA', 'ESTUDYANTE TERRITORY')}
+LABELS = {0: ('PINAKAMATANDANG CHINATOWN', 'ITINATAG NOONG 1594'), 4: ('DEKADA SITENTA', 'KAINAN SA LANSANGAN'),
+          8: ('ESTUDYANTE TERRITORY', 'UNIVERSITY BELT')}
 VISION = {}
 VSPAN = {}
 OPEN_LOOP = {}
@@ -359,9 +428,12 @@ HOOK = dict(
     bg='binondo_market',
     people=[('LOLO_LIMS', 205, 1660, 430, 'front', 'happy'), ('ANDING', 875, 1662, 430, 'front', 'happy')],
     vision=None, vx=540,
-    promise=('PARES CULTURE', 'PART 1: PINAGMULAN'),
+    promise=('BAKIT "PARES"?', 'PART 1: PINAGMULAN'),
     rewind='NAGSIMULA SA BINONDO...',
     title='PARES CULTURE',
 )
 
 OUTRO = dict(cta='SUBSCRIBE', cta_sub='para sa Part 2 ng Pares Culture!', banner='PARES CULTURE', title='ANDINGTV')
+
+# info bubble pop-in sound
+SFX = [(li, max(0.0, sec - 0.05), 'pop', -28) for li, its in INFO.items() for sec, _i, _l in its]

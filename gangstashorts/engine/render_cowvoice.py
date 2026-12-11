@@ -96,7 +96,7 @@ for gi, g in enumerate(plan['groups']):
         for (s, e, ns) in starts:
             if w['s'] < e:
                 ws = max(w['s'], s)
-                subs.append({'w': w['w'], 's': ns + ws - s, 'e': ns + max(ws + 0.1, min(w['e'], e)) - s})
+                subs.append({'w': w['w'], 's': ns + ws - s, 'e': ns + max(ws + 0.1, min(w['e'], e)) - s, 'g': gi})
                 break
     for bt in plan['banter']:
         if bt[0] == gi:
@@ -288,7 +288,8 @@ JOBS = [(i, min(N, i + 60)) for i in range(0, N, 60)]
 
 
 # ---------------- speech bubble + "never cover a side character's face" ----------------
-BUBBLE = plan.get('bubble', True)
+BUBBLE = plan.get('bubble', True) and not os.environ.get('BUBBLE_OFF')
+COMIC = plan.get('comic') or os.environ.get('COMIC') == '1'
 PLACES = {}
 LINE_SIDE = {}
 
@@ -399,6 +400,113 @@ def draw_mascot(ctx, tn):
     return max(E.FACE_BOXES[n0:], key=lambda b: b[2] - b[0]) if len(E.FACE_BOXES) > n0 else None
 
 
+
+# ---------------- COMIC BUBBLES (user 2026-12-11): narration = yellow caption box at the top, dialogue = round white
+# balloon with a tail to the speaker's mouth; both wrap to max 2 rows, karaoke highlight, never the bottom subtitle bar.
+def _comic_lines():
+    try:
+        sp = json.load(open(f"{R}/{plan['src']}/spec.json"))
+        narr_g = {k + 1 for k, L in enumerate(sp.get('lines', [])) if L.get('narr')}
+    except Exception:
+        narr_g = set()
+    out, cur = [], []
+    for i, w in enumerate(SUBS):
+        if cur and SUBS[cur[-1]].get('g') != w.get('g'):
+            out.append(cur); cur = []
+        cur.append(i)
+        txt = ' '.join(SUBS[j]['w'] for j in cur)
+        endp = w['w'][-1:] in '.?!'
+        if endp or len(cur) >= 8 or len(txt) >= 40 or (w['w'][-1:] in ',:' and len(cur) >= 4):
+            out.append(cur); cur = []
+    if cur:
+        out.append(cur)
+    res = []
+    for k, idx in enumerate(out):
+        s_ = SUBS[idx[0]]['s'] - 0.08
+        e_ = SUBS[idx[-1]]['e'] + 0.45
+        if k + 1 < len(out):
+            e_ = min(e_, SUBS[out[k + 1][0]]['s'] - 0.04)
+        res.append(dict(idx=idx, s=max(0.0, s_), e=e_, narr=SUBS[idx[0]].get('g') in narr_g))
+    return res
+
+
+CLINES = _comic_lines() if COMIC else []
+CFONT = 'Comic Neue'
+
+
+def _cwrap(ctx, idx, size, maxw):
+    rows, row = [], []
+    for i in idx:
+        trial = ' '.join(E.clean_word(SUBS[j]['w']) for j in row + [i])
+        if row and E.text_w(ctx, trial, size) > maxw:
+            rows.append(row); row = [i]
+        else:
+            row.append(i)
+    if row:
+        rows.append(row)
+    return rows
+
+
+def _cwords(ctx, tn, rows, x0, y0, size, lh, center=None):
+    sp = E.text_w(ctx, ' ', size)
+    for r, row in enumerate(rows):
+        ws = [E.clean_word(SUBS[i]['w']) for i in row]
+        rw = E.text_w(ctx, ' '.join(ws), size)
+        x = (center - rw / 2) if center is not None else x0
+        y = y0 + r * lh
+        for i, wd in zip(row, ws):
+            live = SUBS[i]['s'] <= tn < SUBS[i]['e'] + 0.12
+            said = SUBS[i]['s'] - 0.02 <= tn
+            c = '#c1121f' if live else ('#111111' if said else '#8d8d8d')
+            x += E.text(ctx, wd, x, y, size, c, align='left', family=CFONT) + sp
+
+
+def comic_bubble(ctx, tn):
+    ln = next((c for c in CLINES if c['s'] <= tn < c['e']), None)
+    if ln is None:
+        return
+    pop = E.ease_out_back(E.clamp((tn - ln['s']) / 0.16))
+    ctx.save(); ctx.identity_matrix()
+    if ln['narr']:                                  # narration caption box (comic "meanwhile..." panel)
+        size, lh = 46, 58
+        rows = _cwrap(ctx, ln['idx'], size, 620)
+        w = max(E.text_w(ctx, ' '.join(E.clean_word(SUBS[i]['w']) for i in r), size) for r in rows) + 70
+        h = len(rows) * lh + 40
+        x0, y0 = 540 - w / 2, 372
+        ctx.translate(540, y0 + h / 2); ctx.scale(0.85 + 0.15 * pop, 0.85 + 0.15 * pop); ctx.translate(-540, -(y0 + h / 2))
+        E.rect(ctx, x0 + 9, y0 + 9, w, h, '#000000', 0.45)
+        E.rect(ctx, x0, y0, w, h, '#ffe45c')
+        ctx.rectangle(x0, y0, w, h); ctx.set_line_width(6); ctx.set_source_rgb(0.07, 0.05, 0.05); ctx.stroke()
+        tw = E.text_w(ctx, 'ANDING · KUWENTO', 24) + 28                     # small name tab on the corner
+        E.rect(ctx, x0 + 18, y0 - 30, tw, 36, '#111111')
+        E.text(ctx, 'ANDING · KUWENTO', x0 + 18 + tw / 2, y0 - 12 + 9, 24, '#ffe45c')
+        _cwords(ctx, tn, rows, 0, y0 + 20 + lh * 0.72, size, lh, center=540)
+    else:                                           # dialogue balloon with tail to the speaker
+        hb = cows.FEAT_HEAD[0] if cows.FEAT_HEAD else None
+        size, lh = 48, 58
+        rows = _cwrap(ctx, ln['idx'], size, 500)
+        w = max(E.text_w(ctx, ' '.join(E.clean_word(SUBS[i]['w']) for i in r), size) for r in rows) + 84
+        h = len(rows) * lh + 46
+        hc = (hb[0] + hb[2]) / 2 if hb else 540
+        top = hb[1] if hb else 1150
+        cx = min(max(hc, 190 + w / 2), 890 - w / 2)
+        y1 = max(top - 46, 420 + h); y0 = y1 - h
+        tip = (hc + (14 if hc < cx else -14), (top + 10) if hb else y1 + 60)
+        ctx.translate(cx, y1); ctx.scale(0.8 + 0.2 * pop, 0.8 + 0.2 * pop); ctx.translate(-cx, -y1)
+        bx = min(max(hc, cx - w / 2 + 70), cx + w / 2 - 70)
+        def shape():
+            ctx.new_path(); ctx.save(); ctx.translate(cx, (y0 + y1) / 2); ctx.scale(w / 2 + 18, h / 2 + 8)
+            ctx.arc(0, 0, 1, 0, 2 * math.pi); ctx.restore()
+            ctx.move_to(bx - 26, y1 - 6); ctx.curve_to(bx - 10, y1 + 20, tip[0] - 6, tip[1] - 30, tip[0], tip[1])
+            ctx.curve_to(tip[0] + 2, tip[1] - 40, bx + 20, y1 + 10, bx + 24, y1 - 6); ctx.close_path()
+        ctx.save(); ctx.translate(8, 9); shape(); ctx.set_source_rgba(0, 0, 0, 0.4); ctx.fill(); ctx.restore()
+        shape(); ctx.set_line_width(11); ctx.set_source_rgb(0.07, 0.05, 0.05); ctx.stroke_preserve()
+        ctx.set_source_rgb(1, 1, 1); ctx.fill()
+        nm = {'ANDING': 'ANDING', 'LOLO_LIMS': 'LOLO LIMS', 'MANONG_ROGER': 'MANONG ROGER', 'ESTUDIANTE': 'ESTUDYANTE'}
+        _cwords(ctx, tn, rows, 0, y0 + 23 + lh * 0.72, size, lh, center=cx)
+    ctx.restore()
+
+
 def render_one(ctx, tn, place=True, bubble=True):
     to, chat = old_time(tn)
     set_speaker(tn); set_expr(tn); set_mouth(tn); set_look(tn)
@@ -418,6 +526,11 @@ def render_one(ctx, tn, place=True, bubble=True):
             draw_bubble(ctx, tn, k, 'above', hb=mh)
         overlays(ctx, tn)
         return RD.SC.SLIDES.index(sl)
+    if COMIC:
+        if bubble and speaking:
+            comic_bubble(ctx, tn)
+        overlays(ctx, tn)
+        return sid
     side = LINE_SIDE.get(k, 'sub') if k is not None else 'sub'
     if bubble and BUBBLE and speaking and k is not None and side != 'sub' and cows.FEAT_HEAD:
         draw_bubble(ctx, tn, k, side)
@@ -514,7 +627,7 @@ def work(j):
 
 if __name__ == '__main__':
     FEAT_SCALE_ = cows.FEAT_SCALE
-    if FEAT_SCALE_ != 1.0 or BUBBLE:
+    if (FEAT_SCALE_ != 1.0 or BUBBLE) and not COMIC:
         prepass()
     if os.environ.get('STILLS'):
         for tn in map(float, os.environ['STILLS'].split(',')):

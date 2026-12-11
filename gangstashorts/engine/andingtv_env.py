@@ -343,6 +343,91 @@ def av_tricycle(ctx, x, y, t, c='#e63946', flip=False, night=False, seed=0):
     ctx.restore()
 
 
+def _av_leg(ctx, top, a_up, bend, L1, L2, c, front=True, coat='#8b5a2b'):
+    """Jointed horse leg: upper (forearm / gaskin) -> knee or hock -> cannon -> fetlock -> pastern -> hoof."""
+    kx, ky = top[0] + L1 * math.sin(a_up), top[1] + L1 * math.cos(a_up)
+    a2 = a_up + (-bend if front else bend * 0.6)
+    fx, fy = kx + L2 * math.sin(a2), ky + L2 * math.cos(a2)
+    a3 = a2 + (0.5 if front else 0.45)                     # pastern slopes forward
+    px, py = fx + 11 * math.sin(a3), fy + 11 * math.cos(a3)
+    ux, uy = math.cos(a_up), -math.sin(a_up)                     # perpendicular to the upper leg
+    t0 = (top[0], top[1] - 26)
+    ctx.new_path()
+    ctx.move_to(t0[0] - 17 * ux, t0[1] - 17 * uy)
+    ctx.curve_to(t0[0] - 18 * ux + 10 * math.sin(a_up), t0[1] + 22, kx - 9 * ux, ky - 18, kx - 7 * ux, ky - 7 * uy)
+    ctx.line_to(kx + 7 * ux, ky + 7 * uy)
+    ctx.curve_to(kx + 9 * ux, ky - 18, t0[0] + 18 * ux, t0[1] + 20, t0[0] + 17 * ux, t0[1] + 17 * uy)
+    ctx.close_path(); col(ctx, coat); ctx.fill_preserve(); av_stroke(ctx, 2.2)
+    line(ctx, kx, ky, fx, fy, 13, AV_INK); line(ctx, kx, ky, fx, fy, 9, c)
+    fill_ellipse(ctx, kx, ky, 6.5, 6.5, c)                 # knee / hock joint
+    line(ctx, fx, fy, px, py, 9, AV_INK); line(ctx, fx, fy, px, py, 6, c)
+    fill_ellipse(ctx, fx, fy, 5.5, 5, c)                   # fetlock
+    ctx.save(); ctx.translate(px, py); ctx.rotate(-a3 * 0.4)
+    poly(ctx, [(-7, -2), (8, -3), (11, 7), (-8, 7)], '#2b1d12'); ctx.new_path()
+    ctx.move_to(-7, -2); ctx.line_to(8, -3); ctx.line_to(11, 7); ctx.line_to(-8, 7); ctx.close_path(); av_stroke(ctx, 2)
+    ctx.restore()
+
+
+def av_horse(ctx, tr, coat='#8b5a2b', points='#3b2414', mane='#1c120b'):
+    """Side-view kalesa pony (true anatomy, facing +x, ground y=0, withers ~-150): barrel, croup, arched neck,
+    wedge head with muzzle, ears, mane + tail, bay points on the lower legs, white blaze, bridle, blinkers, collar.
+    Diagonal trot: near-fore with far-hind, far-fore with near-hind; knees fold on the forward swing."""
+    def leg(top, ph, front, c):
+        sw = math.sin(ph); lift = max(0.0, math.cos(ph))
+        _av_leg(ctx, top, (0.32 if front else -0.22) * sw + (0.0 if front else 0.12), (1.1 if front else 0.9) * lift, 46, 44, c, front,
+                coat=coat if c == points else far)
+    far = SS.shade(coat, 0.72)
+    leg((300, -92), tr + PI, True, SS.shade(points, 0.8))       # far fore
+    leg((168, -96), tr, False, SS.shade(points, 0.8))           # far hind
+    leg((302, -96), tr, True, points)                           # near fore (tops tuck under the body)
+    leg((166, -100), tr + PI, False, points)                    # near hind
+    # tail
+    sw = 6 * math.sin(tr * 0.5)
+    ctx.new_path(); ctx.move_to(146, -136); ctx.curve_to(118 + sw, -128, 108 + sw, -90, 116 + sw * 1.5, -52)
+    ctx.curve_to(124 + sw, -70, 134, -104, 152, -126); ctx.close_path(); col(ctx, mane); ctx.fill_preserve(); av_stroke(ctx, 2.5)
+    # body: croup -> back -> withers -> crest -> poll -> head -> throat -> chest -> belly -> stifle -> buttock
+    ctx.new_path()
+    ctx.move_to(150, -140)
+    ctx.curve_to(185, -152, 230, -140, 262, -146)              # back
+    ctx.curve_to(285, -150, 300, -160, 312, -170)              # withers
+    ctx.curve_to(330, -190, 342, -206, 356, -212)              # crest up to the poll
+    ctx.curve_to(368, -212, 378, -200, 392, -180)              # forehead / face
+    ctx.curve_to(400, -168, 404, -158, 398, -150)              # muzzle
+    ctx.curve_to(390, -146, 376, -150, 366, -156)              # chin / jaw
+    ctx.curve_to(352, -158, 344, -150, 336, -138)              # throat latch
+    ctx.curve_to(330, -122, 326, -108, 318, -98)               # chest
+    ctx.curve_to(300, -84, 270, -80, 240, -80)                 # girth / belly
+    ctx.curve_to(210, -80, 186, -84, 172, -92)                 # flank / stifle
+    ctx.curve_to(150, -100, 136, -112, 136, -124)              # gaskin / buttock
+    ctx.curve_to(136, -132, 142, -138, 150, -140)
+    ctx.close_path(); col(ctx, coat); ctx.fill_preserve(); av_stroke(ctx, 3)
+    poly(ctx, [(186, -146), (250, -142), (240, -132), (192, -136)], '#ffffff', 0.12)      # sheen on the back
+    ctx.new_path(); ctx.move_to(178, -112); ctx.curve_to(176, -126, 186, -134, 196, -132); av_stroke(ctx, 1.6, a=0.5)   # hip muscle
+    ctx.new_path(); ctx.move_to(306, -128); ctx.curve_to(296, -112, 300, -100, 310, -96); av_stroke(ctx, 1.6, a=0.5)   # shoulder
+    # head details: blaze, nostril, mouth, eye, ears
+    poly(ctx, [(376, -205), (382, -204), (398, -162), (392, -160)], '#f1f1f1', 0.95)
+    fill_ellipse(ctx, 396, -156, 3.2, 2.4, '#1a1a1a')
+    ctx.new_path(); ctx.move_to(384, -149); ctx.line_to(396, -148); av_stroke(ctx, 1.6)
+    fill_ellipse(ctx, 368, -192, 4.2, 3.6, '#1a1a1a'); fill_ellipse(ctx, 369.2, -193.2, 1.3, 1.3, '#ffffff')
+    for ex_, a_ in ((350, 0.0), (358, 0.25)):
+        ctx.save(); ctx.translate(ex_, -210); ctx.rotate(0.35 + a_ + 0.06 * math.sin(tr * 0.7))
+        ctx.new_path(); ctx.move_to(-5, 0); ctx.curve_to(-6, -12, -1, -20, 1, -22); ctx.curve_to(4, -16, 6, -8, 5, 0); ctx.close_path()
+        col(ctx, coat if a_ else far); ctx.fill_preserve(); av_stroke(ctx, 2); ctx.restore()
+    # mane along the crest + forelock
+    for k in range(9):
+        u = k / 8; bx = 300 + 54 * u; by = -164 - 44 * u + 6 * u * u
+        fl = 3 * math.sin(tr * 0.9 + k)
+        poly(ctx, [(bx - 6, by + 2), (bx + 6, by - 3), (bx - 4 + fl, by + 15)], mane)
+    poly(ctx, [(352, -210), (362, -210), (366, -196)], mane)
+    # harness: bridle, blinker, red collar, breast strap
+    ctx.new_path(); ctx.move_to(352, -206); ctx.line_to(372, -152); ctx.move_to(358, -186); ctx.line_to(396, -170); av_stroke(ctx, 2.2, '#5c3a1e')
+    SS.box(ctx, 360, -198, 14, 11, '#1b1b1b', 1.5)
+    ctx.new_path(); ctx.move_to(316, -168); ctx.curve_to(304, -146, 308, -116, 322, -104); ctx.set_line_width(9); col(ctx, '#c1121f'); ctx.stroke_preserve()
+    ctx.set_line_width(2); col(ctx, AV_INK); ctx.stroke()
+    fill_ellipse(ctx, 314, -136, 4, 4, '#ffd166')
+    line(ctx, 300, -110, 322, -104, 4, '#5c3a1e')
+
+
 def av_kalesa(ctx, x, y, t, flip=False, seed=0):
     """Horse-drawn kalesa, trotting (legs alternate, carriage rocks)."""
     s = 4.6 * ppm(y) / 520
@@ -351,19 +436,14 @@ def av_kalesa(ctx, x, y, t, flip=False, seed=0):
         ctx.scale(-1, 1)
     fill_ellipse(ctx, 40, 4, 260, 12, '#000000', 0.25)
     tr = t * 7 + seed
-    for k, lx in enumerate((150, 175, 235, 258)):                             # horse legs
-        a = 0.35 * math.sin(tr + (PI if k % 2 else 0))
-        line(ctx, lx, -110, lx + 60 * math.sin(a), -2, 9, '#5c4033')
-    av_oell(ctx, 205, -130, 70, 36, '#7f5539', 3)
-    poly(ctx, [(250, -150), (290, -210), (312, -200), (290, -140)], '#7f5539')
-    av_oell(ctx, 310, -205, 22, 15, '#7f5539', 2.5)
-    line(ctx, 140, -140, 118, -95, 6, '#3d2b1f')                              # tail
+    av_horse(ctx, tr)
     rock = 3 * math.sin(tr * 2)
     ctx.save(); ctx.translate(0, rock)
     SS.box(ctx, -150, -170, 220, 90, '#9b2226', 3)
     poly(ctx, [(-170, -170), (-150, -250), (80, -250), (90, -170)], '#264653')
     fill_ellipse(ctx, 40, -200, 14, 16, '#a8744f'); fill_ellipse(ctx, 40, -214, 16, 8, '#212529')   # kutsero
-    line(ctx, 60, -190, 300, -205, 2, '#3d2b1f')                               # reins
+    line(ctx, 60, -190, 372, -168, 2, '#3d2b1f')                               # reins to the bit
+    line(ctx, 70, -120, 300, -110, 5, '#5c4033')                               # shaft to the harness
     ctx.restore()
     for wx in (-40,):
         av_oell(ctx, wx, -60, 62, 62, '#e9c46a', 4); fill_ellipse(ctx, wx, -60, 54, 54, '#3d2b1f', 0.0)
@@ -474,8 +554,37 @@ def av_spoon(ctx, hx, hy, tx, ty, m, food=True):
         fill_ellipse(ctx, tx, ty - 0.004 * m, 0.012 * m, 0.006 * m, '#6f3b1d')
 
 
-def av_fist(ctx, x, y, P, m):
-    av_oell(ctx, x, y, 0.034 * m, 0.031 * m, P.skin, max(1, 0.008 * m))
+def av_fist(ctx, x, y, P, m, d=1, kind='grip', ang=0.0):
+    """A real hand (user 2026-12-11 'fix the hand of the customer while eating'):
+    grip    = fist around a spoon / ladle handle: knuckle row, curled finger lines, thumb on top
+    support = open palm under a bowl / plate: palm + four fingers wrapping up the side, thumb over the rim"""
+    lw = max(1, 0.008 * m); sk = P.skin; dk = SS.shade(sk, 0.72)
+    ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.scale(d, 1)
+    if kind == 'support':
+        av_oell(ctx, 0, 0.012 * m, 0.05 * m, 0.022 * m, sk, lw)                            # palm under the bowl
+        for k in range(4):                                                                # fingers up the side
+            fx = 0.03 * m + k * 0.004 * m
+            av_oell(ctx, fx, -0.004 * m - k * 0.011 * m, 0.013 * m, 0.008 * m, sk, lw)
+        av_oell(ctx, -0.018 * m, -0.022 * m, 0.022 * m, 0.008 * m, sk, lw)                 # thumb over the rim
+    else:
+        av_oell(ctx, 0, 0, 0.032 * m, 0.028 * m, sk, lw)                                   # fist
+        for k in range(3):                                                                # curled finger creases
+            yy = -0.012 * m + k * 0.011 * m
+            line(ctx, 0.006 * m, yy, 0.028 * m, yy, max(1, 0.005 * m), dk)
+        av_oell(ctx, -0.006 * m, -0.026 * m, 0.02 * m, 0.01 * m, sk, lw)                   # thumb on top
+    ctx.restore()
+
+
+def av_forearm(ctx, ex, ey, hx, hy, c, m):
+    """Sleeve + wrist drawn in front of the chibi face when the hand comes up to the mouth."""
+    line(ctx, ex, ey, hx, hy, 0.085 * m, AV_INK)
+    line(ctx, ex, ey, hx, hy, 0.085 * m - max(2, 0.016 * m), c)
+
+
+def _av_sleeve(P, O):
+    if O.get('sleeves') == 'tank':
+        return P.skin
+    return O.get('jacket') or O.get('shirt') or P.skin
 
 
 # ------------------------------------------------------------------ eaters + vendor (correct hand actions)
@@ -533,10 +642,14 @@ def av_eater(ctx, t, key, P, O, x, y, face='r', style='bowl', phase=0.0):
             av_bowl(ctx, chest[0], chest[1], m * AV_PROP, t, full=True)
         else:
             av_plate(ctx, chest[0], chest[1], m * AV_PROP, t)
-        av_fist(ctx, hold_hand[0], hold_hand[1], P, m)
+        av_fist(ctx, hold_hand[0] - d * 0.02 * m, hold_hand[1] + 0.02 * m, P, m * 1.3, d=d, kind='support')
         food = 0.22 <= u < 0.5
+        lift = clamp((chest[1] - sp[1]) / max(1.0, chest[1] - at_mouth[1]))        # 0 at the bowl, 1 at the mouth
+        if lift > 0.15:                                                         # arm visibly in front of the face
+            elb = (chest[0] + d * 0.16 * m, chest[1] + 0.06 * m)
+            av_forearm(ctx, elb[0], elb[1], spoon_hand[0] + d * 0.02 * m, spoon_hand[1] + 0.02 * m, _av_sleeve(P, O), m)
         av_spoon(ctx, spoon_hand[0], spoon_hand[1], sp[0], sp[1], m * AV_PROP, food=food)
-        av_fist(ctx, spoon_hand[0], spoon_hand[1], P, m)
+        av_fist(ctx, spoon_hand[0], spoon_hand[1], P, m * 1.25, d=d, kind='grip')
     else:                                                                    # sip
         low = chest; high = (mouth[0] + d * 0.06 * m, mouth[1] + 0.045 * m)
         if u < 0.25:
@@ -553,7 +666,10 @@ def av_eater(ctx, t, key, P, O, x, y, face='r', style='bowl', phase=0.0):
         draw_person(ctx, P, O, x, y, h, face, t, 'stand', 'happy', talk=(0.3 <= u < 0.5), phase=phase)
         E.REACH.clear()
         av_bowl(ctx, c[0], c[1], m * AV_PROP, t, tilt=tilt)
-        av_fist(ctx, L_[0], L_[1], P, m); av_fist(ctx, R_[0], R_[1], P, m)
+        if c[1] < low[1] - 0.05 * m:                                            # both forearms up in front
+            for hx_, sd in ((L_[0], -1), (R_[0], 1)):
+                av_forearm(ctx, hx_ + sd * 0.1 * m, low[1] + 0.08 * m, hx_, c[1] + r * 0.35, _av_sleeve(P, O), m)
+        av_fist(ctx, L_[0], L_[1], P, m * 1.2, d=-1, kind='support'); av_fist(ctx, R_[0], R_[1], P, m * 1.2, d=1, kind='support')
         if u >= 0.8:                                                         # blowing on the hot broth
             for k in range(3):
                 q = (t * 2 + k / 3) % 1
@@ -599,17 +715,25 @@ def av_pares_cart(ctx, t, x, y, night=False, sign='PARES', price='₱50', pal=AV
     """Detailed pares cart at real scale, standing on the plaza at floor y (cart centre x).
     Big umbrella, steel counter, big kaldero boiling on a gas burner (bubbles, beef, steam), glass rice case,
     stacked bowls, toyo/chili/calamansi, LPG tank, wheels, push handle, painted sign. vendor = (key, P, O) ladling."""
-    m = ppm(y)
+    m0 = ppm(y); m = m0
+    # FOOD CART SCALE (user 2026-12-11): the counter sits at an adult chibi's chest, the vendor's head shows above it
+    if vendor:
+        _vy = y - 0.06 * m0; _vh = av_h(_vy)
+        _mo, _sh = _av_pts(ctx, vendor[0], vendor[1], vendor[2], x, _vy, _vh, 'front', t, 'happy')
+        m = max(0.3, (y - (_sh[1] + 0.07 * _vh)) / 1.0 / m0) * m0
+    else:
+        _vh = av_h(y); m = 0.42 * _vh
     X = lambda v: x + v * m
     Y = lambda v: y - v * m
     av_umbrella_pole = (X(0.05), Y(2.25))
-    line(ctx, av_umbrella_pole[0], Y(0.95), av_umbrella_pole[0], av_umbrella_pole[1], 0.05 * m, AV_INK)
-    line(ctx, av_umbrella_pole[0], Y(0.95), av_umbrella_pole[0], av_umbrella_pole[1], 0.03 * m, '#adb5bd')
-    pot_x = X(-0.38)
+    _ptop = y - 1.3 * av_h(y)
+    line(ctx, av_umbrella_pole[0], Y(0.95), av_umbrella_pole[0], _ptop, 0.05 * m0, AV_INK)
+    line(ctx, av_umbrella_pole[0], Y(0.95), av_umbrella_pole[0], _ptop, 0.03 * m0, '#adb5bd')
+    pot_x = X(-0.5)
     # vendor behind the cart: ladle goes pot -> over the bowl he holds -> pours -> back
     if vendor:
         key, P, O = vendor
-        vy = y - 0.06 * m; vh = av_h(vy)
+        vy = y - 0.06 * m0; vh = av_h(vy)
         safe = E.STYLE.get('safe', True); E.STYLE['safe'] = False
         mouth, sh = _av_pts(ctx, key, P, O, X(0.05), vy, vh, 'front', t, 'happy')
         u = (t / 3.2) % 1.0
@@ -645,7 +769,7 @@ def av_pares_cart(ctx, t, x, y, night=False, sign='PARES', price='₱50', pal=AV
         fx = pot_x + (k - 3) * 0.05 * m
         fh = (0.03 + 0.02 * abs(math.sin(t * 15 + k))) * m
         poly(ctx, [(fx - 0.015 * m, Y(1.0)), (fx, Y(1.0) - fh), (fx + 0.015 * m, Y(1.0))], '#4cc9f0', 0.9)
-    pw, ph_ = 0.3 * m, 0.42 * m
+    pw, ph_ = 0.27 * m, 0.27 * m
     SS.box(ctx, pot_x - pw, Y(1.04) - ph_, 2 * pw, ph_, '#adb5bd', 2.5)
     rect(ctx, pot_x - pw + 4, Y(1.04) - ph_ + 4, 0.06 * m, ph_ - 8, '#ffffff', 0.35)
     for sx in (-1, 1):
@@ -670,26 +794,28 @@ def av_pares_cart(ctx, t, x, y, night=False, sign='PARES', price='₱50', pal=AV
         ctx.restore()
         if 0.6 <= u < 0.75:                                                  # broth pouring into the bowl
             line(ctx, cup[0] + 0.03 * m, cup[1] + 0.01 * m, bowl_pt[0], bowl_pt[1], 0.015 * m, '#6f3b1d', 0.85)
-        av_fist(ctx, ladle_hand[0], ladle_hand[1], P, m)
+        av_fist(ctx, ladle_hand[0], ladle_hand[1], P, m0 * 1.2, d=-1, kind='grip')
         av_bowl(ctx, bowl_pt[0], bowl_pt[1], m * AV_PROP, t, full=u > 0.62 or u < 0.2)
-        av_fist(ctx, hold_hand[0], hold_hand[1], P, m)
+        av_fist(ctx, hold_hand[0], hold_hand[1], P, m0 * 1.2, d=1, kind='support')
     # ---- glass rice case, bowls, condiments
-    SS.box(ctx, X(0.12), Y(1.36), 0.42 * m, 0.32 * m, '#e7f5ff', 2.5)
-    rect(ctx, X(0.12) + 3, Y(1.36) + 3, 0.42 * m - 6, 0.32 * m - 6, '#bde0fe', 0.35)
-    fill_ellipse(ctx, X(0.33), Y(1.1), 0.15 * m, 0.06 * m, '#fff8e7')         # sinangag tray
+    SS.box(ctx, X(0.5), Y(1.26), 0.36 * m, 0.24 * m, '#e7f5ff', 2.5)
+    rect(ctx, X(0.5) + 3, Y(1.26) + 3, 0.36 * m - 6, 0.24 * m - 6, '#bde0fe', 0.35)
+    fill_ellipse(ctx, X(0.68), Y(1.08), 0.14 * m, 0.05 * m, '#fff8e7')         # sinangag tray
     for k in range(6):
-        fill_ellipse(ctx, X(0.22) + k * 0.04 * m, Y(1.12), 0.012 * m, 0.008 * m, '#e9c46a')
-    av_steam(ctx, t + 1.3, X(0.33), Y(1.36), w=0.2 * m, n=3, a=0.2, hgt=0.25 * m, s=0.004 * m)
+        fill_ellipse(ctx, X(0.58) + k * 0.04 * m, Y(1.1), 0.012 * m, 0.008 * m, '#e9c46a')
+    av_steam(ctx, t + 1.3, X(0.68), Y(1.26), w=0.2 * m, n=3, a=0.2, hgt=0.25 * m, s=0.004 * m)
     for k in range(4):                                                       # stacked bowls
-        av_oell(ctx, X(0.68), Y(1.04) - k * 0.035 * m, 0.08 * m, 0.022 * m, '#f8f9fa', 1.5)
-        line(ctx, X(0.61), Y(1.04) - k * 0.035 * m + 0.01 * m, X(0.75), Y(1.04) - k * 0.035 * m + 0.01 * m, 1.5, '#1d4ed8', 0.7)
+        av_oell(ctx, X(-0.86), Y(1.04) - k * 0.035 * m, 0.08 * m, 0.022 * m, '#f8f9fa', 1.5)
+        line(ctx, X(-0.93), Y(1.04) - k * 0.035 * m + 0.01 * m, X(-0.79), Y(1.04) - k * 0.035 * m + 0.01 * m, 1.5, '#1d4ed8', 0.7)
     for k, (bc, bh) in enumerate((('#3d1f0f', 0.2), ('#c1121f', 0.15), ('#f1faee', 0.12))):   # toyo, chili, vinegar
         SS.box(ctx, X(0.82) + k * 0.05 * m, Y(1.0) - bh * m, 0.035 * m, bh * m, bc, 1.5)
-    av_oell(ctx, X(-0.78), Y(1.04), 0.07 * m, 0.025 * m, '#f8f9fa', 1.5)       # calamansi dish
+    av_oell(ctx, X(0.3), Y(1.04), 0.07 * m, 0.025 * m, '#f8f9fa', 1.5)       # calamansi dish
     for k in range(3):
-        fill_ellipse(ctx, X(-0.8) + k * 0.025 * m, Y(1.055), 0.012 * m, 0.012 * m, '#52b788')
+        fill_ellipse(ctx, X(0.28) + k * 0.025 * m, Y(1.055), 0.012 * m, 0.012 * m, '#52b788')
     # ---- umbrella on top, banner, night bulb
-    av_umbrella(ctx, t, av_umbrella_pole[0], Y(2.35), 1.3 * m, pal)
+    _R = 1.05 * m0 if vendor else 1.3 * m
+    _rim = min(Y(2.35), (y - 1.12 * _vh - _R * 0.3)) if vendor else Y(2.35)
+    av_umbrella(ctx, t, av_umbrella_pole[0], _rim, _R, pal)
     if night:
         bx, by = av_umbrella_pole[0] + 0.25 * m, Y(2.05)
         line(ctx, bx, Y(2.3), bx, by, 1.5, '#212529')

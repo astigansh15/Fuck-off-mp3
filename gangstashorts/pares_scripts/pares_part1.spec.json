@@ -1,0 +1,94 @@
+{
+ "prefix": "andingtv_pares_part1",
+ "badge": "PARES CULTURE PART 1 OF 3",
+ "pad": 0.45,
+ "hook": {
+  "wav": "HOOKQ.wav",
+  "who": "ANDING",
+  "text": "Bakit nga ba \"PARES\" ang tawag sa pares?",
+  "gap": 0.0,
+  "rw": 0.18,
+  "to": 2.9
+ },
+ "lines": [
+  {
+   "wav": "L00.wav",
+   "who": "LOLO_LIMS",
+   "ex": "happy",
+   "text": "Uy, Anding! Halika, tikman mo muna 'tong pares ko!"
+  },
+  {
+   "wav": "L01.wav",
+   "who": "ANDING",
+   "ex": "happy",
+   "text": "Ala eh, salamat po, Lolo Lims! Mamaya, ga!"
+  },
+  {
+   "wav": "L02.wav",
+   "who": "ANDING",
+   "ex": "serious",
+   "text": "Mga kababayan, dito sa Binondo, ang pinakamatandang Chinatown sa mundo, natutunan natin sa mga Tsinoy ang braising: toyo, star anise, asukal, at mahinang apoy.",
+   "narr": true
+  },
+  {
+   "wav": "L03.wav",
+   "who": "ANDING",
+   "ex": "happy",
+   "text": "Beef brisket at litid, ilang oras pinapalambot, hanggang kayumanggi at malapot ang sabaw. Ala eh, 'yan ang lolo ng pares!",
+   "narr": true
+  },
+  {
+   "wav": "L04.wav",
+   "who": "MANONG_ROGER",
+   "ex": "happy",
+   "text": "Boss Anding! Upo ka, may mainit na sabaw dito!"
+  },
+  {
+   "wav": "L05.wav",
+   "who": "ANDING",
+   "ex": "happy",
+   "text": "Ala eh, salamat, Manong Roger!"
+  },
+  {
+   "wav": "L06.wav",
+   "who": "ANDING",
+   "ex": "serious",
+   "text": "Noong dekada sitenta, dumami ang ganitong kainan sa lansangan ng Maynila. At ang sagot sa tanong natin: pares, kasi magkapares ang malambot na beef at ang sinangag!",
+   "narr": true
+  },
+  {
+   "wav": "L07.wav",
+   "who": "ANDING",
+   "ex": "happy",
+   "text": "May kasama pang mainit na sabaw. Mura, busog, bukas hanggang madaling-araw. At ang amoy na umaabot hanggang kanto? Ala eh, 'yan ang pinakamabisang advertisement!",
+   "narr": true
+  },
+  {
+   "wav": "L08.wav",
+   "who": "ESTUDIANTE",
+   "ex": "happy",
+   "text": "Kuya Anding! Isali mo naman kami!"
+  },
+  {
+   "wav": "L09.wav",
+   "who": "ANDING",
+   "ex": "happy",
+   "text": "Sige, pre! Kayo ang tunay na pares experts dito, ga!"
+  },
+  {
+   "wav": "L10.wav",
+   "who": "ANDING",
+   "ex": "serious",
+   "text": "Sa España at Sampaloc, pares ang kakampi ng estudyanteng gutom at kapos sa baon. Kaya may pares mami at chicken pares na rin: mas mura, mas sulit.",
+   "narr": true
+  },
+  {
+   "wav": "L11.wav",
+   "who": "ANDING",
+   "ex": "serious",
+   "text": "Pero tandaan n'yo 'to: may isang kalye sa Quezon City na ginawang alamat ang pares... Ala eh, abangan n'yo sa Part 2, ga!",
+   "narr": true
+  }
+ ],
+ "comic": true
+}
