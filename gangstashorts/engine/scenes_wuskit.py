@@ -756,6 +756,13 @@ def make_group(gi, G):
                 p = smooth((tg - lines[-1]['start'] - 0.6) / 2.4)
                 x += 150 * p
                 act, face = 'walk', 'r'
+            _ch = globals().get('CHOREO')       # spec hook: CHOREO(name, line, frac, x, act, face) -> (x, act, face, prop|None)
+            if _ch:
+                _r = _ch(n, li, _frac, x, act, face, t)
+                if _r:
+                    x, act, face, _pp = _r
+                    if _pp:
+                        PROPN[n] = _pp
             people.append((y2, n, x, h2, act, face, ex))
         for y2, n, x, h2, act, face, ex in sorted(people):
             P, O = wear(n, G)

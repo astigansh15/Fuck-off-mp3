@@ -9,7 +9,7 @@ use_iconic('EM')
 exec(open(os.path.join(_HERE, 'andingtv_env.py')).read())       # ANDINGTV environment engine (cache, motion, animals)
 exec(open(os.path.join(_HERE, 'room3d.py')).read())            # ANDINGTV-style 3D rooms + stages
 H_FRONT = 430                                                     # Pampanga-style chibi hosts
-import random as _rnd
+import random as _rnd, sys
 NICK.update(EM='Slim', EM20='Slim', RESTO='Luis', BARBRA='Barbra')
 # Eminem at home that night (grey hoodie, black sweatpants) - from the reference photo
 O_EM_HOME = O_(shirt='#9aa0a6', pants='#14161a', shoes='#d9d9d9', tag='EMINEM', sleeves='long', tex={'shirt': 'hoodie'})
@@ -31,28 +31,99 @@ for _n, _pc in (('EM20', (EM20, O_EM20)), ('BARBRA', (BARBRA, O_BARBRA)), ('REST
 LAY['em_r'] = [(290, 1660, 430)]
 LAY['em_c'] = [(540, 1660, 440)]
 LAY['duo2'] = [(300, 1660, 430), (780, 1660, 430)]
+LAY['stage_c'] = [(540, 1440, 400)]
+LAY['stage_duo'] = [(330, 1440, 385), (750, 1440, 385)]
 
 
-def _audience(ctx, t, seed, y0=1800, rows=2, n=8, h=300, acts=('cheer', 'clap', 'clap', 'cheer')):
-    """Formal human audience seen from behind (tuxedos and gowns of every skin tone and age): cheering and clapping."""
+def _audience(ctx, t, seed, y0=None, rows=3, n=None, h=None, acts=('clap', 'cheer', 'clap', 'clap'), seated=True):
+    """Theatre audience seen from behind, below the stage lip (never on the stage, never over the presenter): proper
+    back-of-head hair (short, bald, bun, ponytail, long, curly, gray), black tux backs and bare-shouldered gowns of every
+    skin tone, red velvet seat backs, three rows shrinking toward the stage, clapping and waving hands."""
+    lip = 1470                                                                   # stage front edge (gold lip + dark pit)
+    rect(ctx, 0, lip, W, H - lip, '#0b0806')
+    rect(ctx, 0, lip - 10, W, 12, '#c9a227'); rect(ctx, 0, lip + 2, W, 5, '#6b4f12')
     rng = _rnd.Random(seed)
-    skins = ['#f1c27d', '#c68642', '#8d5524', '#e0ac69', '#a8744f', '#6b3e26', '#d9a066']
-    hairs = ['short', 'sidepart', 'long', 'bun', 'buzz', 'curly', 'gray_short', 'ponytail', 'waves']
-    gown = ['#7209b7', '#c1121f', '#0b525b', '#e0aaff', '#1d3557', '#f4a261', '#2b2d42']
-    for row in range(rows):
-        for i in range(n):
-            fem = rng.random() < 0.5
-            hr = rng.choice(hairs)
-            hc = rng.choice(['#1a0f0a', '#3b2314', '#c9b27a', '#d6d6d6', '#6b1d1d'])
-            P = Person(rng.choice(skins), hr, hc, female=fem, heritage=rng.choice(['white', 'black', 'east_asian', 'latino']),
-                       build=rng.choice([0.9, 1.0, 1.1]), glasses=rng.random() < 0.15,
-                       age=1 if hr == 'gray_short' else 0)
+    skins = ['#f1c27d', '#c68642', '#8d5524', '#e0ac69', '#a8744f', '#6b3e26', '#d9a066', '#ffdbac']
+    hairc = ['#1a0f0a', '#3b2314', '#6b4423', '#c9b27a', '#e6c068', '#d6d6d6', '#2b1a12', '#8a3b12']
+    gowns = ['#7209b7', '#c1121f', '#0b525b', '#e0aaff', '#1d3557', '#f4a261', '#2b2d42', '#e9c46a']
+    rows_ = [(1500, 11, 24), (1538, 13, 21), (1580, 15, 19), (1628, 17, 17), (1682, 19, 15), (1742, 22, 13), (1810, 25, 12), (1886, 28, 10)]
+    for row, (hy, r, cnt) in enumerate(rows_):                                   # dense rows from the photo, shrinking to the stage
+        rect(ctx, 0, hy + r * 1.6, W, r * 1.1, '#5a0b16')                         # the red seat row behind this one
+        dx = W / cnt
+        for i in range(cnt):
+            x = dx * (i + 0.5) + (dx * 0.5 if row % 2 else 0) + rng.uniform(-4, 4)
+            if abs(x - 540) < r * 1.2 or x > W + 20:                              # centre aisle (stairs to the stage)
+                continue
+            fem = rng.random() < 0.45
+            sk = rng.choice(skins); hc = rng.choice(hairc)
+            style = rng.choice(['bun', 'long', 'ponytail', 'curly', 'bob'] if fem else ['short', 'short', 'bald', 'curly', 'gray', 'fade'])
+            if style == 'gray':
+                hc = '#cfcfcf'
+            act = acts[(i + row) % len(acts)] if seated else 'cheer'
+            ph = i * 0.9 + row * 0.6
+            sh_w = r * 2.5; sy = hy + r * 0.95
+            # shoulders / back
             if fem:
-                O = O_(shirt='#ffffff', dress=rng.choice(gown), pants='#111111', shoes='#111111', sleeves='short')
+                fill_rrect(ctx, x - sh_w / 2, sy, sh_w, r * 2.2, r * 0.7, sk)                         # bare shoulders
+                fill_rrect(ctx, x - sh_w / 2 + 2, sy + r * 0.7, sh_w - 4, r * 2, r * 0.5, rng.choice(gowns))
+                line(ctx, x - r * 0.5, sy + r * 0.75, x - r * 0.35, sy + r * 0.05, 2, '#000000', 0.25)
             else:
-                O = O_(shirt='#ffffff', jacket='#111111', pants='#111111', shoes='#111111', tie=rng.choice(['#111111', '#9d0208', '#1d3557']), collar=True)
-            draw_person(ctx, P, O, 110 + i * 130 + row * 60, y0 + row * 150, h, 'back', t, acts[(i + row) % len(acts)], 'happy',
-                        phase=i * 0.7 + row * 0.5, upper_only=True)
+                fill_rrect(ctx, x - sh_w / 2, sy, sh_w, r * 2.4, r * 0.7, '#121214')                   # tux jacket back
+                line(ctx, x, sy + r * 0.6, x, sy + r * 2.4, 1.5, '#2a2a2e', 0.8)                       # centre seam
+                fill_rrect(ctx, x - r * 0.42, sy - r * 0.08, r * 0.84, r * 0.3, 3, '#f8f9fa')            # white collar
+            fill_rrect(ctx, x - r * 0.32, hy + r * 0.5, r * 0.64, r * 0.55, 3, sk)                        # neck
+            # hands: clapping in front of the face, or waving up high
+            if act == 'cheer':
+                for sg in (-1, 1):
+                    wv = 0.25 * math.sin(t * 6 + ph + sg)
+                    ex, ey = x + sg * sh_w * 0.45, sy + r * 0.2
+                    hx, hy2 = ex + sg * r * (0.6 + wv), hy - r * (1.9 + 0.2 * math.sin(t * 5 + ph))
+                    line(ctx, ex, ey, hx, hy2, r * 0.42, '#121214' if not fem else sk)
+                    fill_ellipse(ctx, hx, hy2, r * 0.3, r * 0.34, sk)
+            else:
+                k = abs(math.sin(t * 7 + ph)); gap = r * (0.15 + 0.45 * k)
+                for sg in (-1, 1):
+                    ex, ey = x + sg * sh_w * 0.42, sy + r * 0.4
+                    hx, hy2 = x + sg * (r * 1.05 + gap), hy - r * 0.15
+                    line(ctx, ex, ey, hx, hy2, r * 0.42, '#121214' if not fem else sk)
+                    fill_ellipse(ctx, hx, hy2, r * 0.28, r * 0.33, sk)
+            # back of the head: ears, then hair covering the skull in the right style
+            for sg in (-1, 1):
+                fill_ellipse(ctx, x + sg * r * 0.95, hy + r * 0.1, r * 0.2, r * 0.3, sk)
+            fill_ellipse(ctx, x, hy, r, r * 1.08, sk)
+            if style == 'bald':
+                fill_ellipse(ctx, x - r * 0.3, hy - r * 0.4, r * 0.3, r * 0.2, '#ffffff', 0.25)
+            elif style in ('short', 'gray', 'fade'):
+                fill_ellipse(ctx, x, hy - r * 0.12, r * 1.02, r * 0.98, hc)
+                if style == 'fade':
+                    rect(ctx, x - r * 0.9, hy + r * 0.5, r * 1.8, r * 0.3, _r3_mix(hc, sk, 0.5))
+            elif style == 'curly':
+                for a_ in range(9):
+                    an = math.pi * (0.9 + a_ * 1.2 / 8)
+                    fill_ellipse(ctx, x + r * 0.85 * math.cos(an), hy - r * 0.1 + r * 0.85 * math.sin(an), r * 0.42, r * 0.42, hc)
+                fill_ellipse(ctx, x, hy - r * 0.1, r * 0.95, r * 1.0, hc)
+            elif style == 'bun':
+                fill_ellipse(ctx, x, hy - r * 0.05, r * 1.04, r * 1.08, hc); fill_ellipse(ctx, x, hy - r * 0.95, r * 0.45, r * 0.4, hc)
+            elif style == 'ponytail':
+                fill_ellipse(ctx, x, hy - r * 0.05, r * 1.04, r * 1.08, hc)
+                fill_rrect(ctx, x - r * 0.22, hy + r * 0.3, r * 0.44, r * 1.4, r * 0.2, hc)
+            elif style == 'bob':
+                fill_rrect(ctx, x - r * 1.08, hy - r * 1.05, r * 2.16, r * 1.85, r * 0.8, hc)
+            else:                                                                   # long hair over the shoulders
+                fill_ellipse(ctx, x, hy - r * 0.05, r * 1.06, r * 1.1, hc)
+                fill_rrect(ctx, x - r * 1.0, hy, r * 2.0, r * 2.0, r * 0.6, hc)
+            fill_ellipse(ctx, x - r * 0.35, hy - r * 0.55, r * 0.35, r * 0.18, '#ffffff', 0.12)       # stage-light sheen
+            if seated:                                                                                # red velvet seat back
+                fill_rrect(ctx, x - sh_w * 0.62, sy + r * 1.25, sh_w * 1.24, r * 2.2, r * 0.5, '#7a0f1c')
+                fill_rrect(ctx, x - sh_w * 0.62 + 3, sy + r * 1.25 + 3, sh_w * 1.24 - 6, r * 0.35, r * 0.2, '#a4162a')
+    rect(ctx, 0, lip, W, 40, '#fff3b0', 0.06)                                    # stage spill on the first row
+    rect(ctx, 520, lip, 40, H - lip, '#2a1a10', 0.85)                             # aisle carpet with step lights
+    for k in range(6):
+        fill_ellipse(ctx, 530, lip + 30 + k * 72, 3, 3, '#ffd166'); fill_ellipse(ctx, 550, lip + 30 + k * 72, 3, 3, '#ffd166')
+    for cx_, fc in ((70, 1), (1010, -1)):                                          # camera operators at the stage edge
+        fill_ellipse(ctx, cx_, 1482, 15, 16, '#2b1a12'); fill_rrect(ctx, cx_ - 20, 1494, 40, 60, 10, '#121214')
+        fill_rrect(ctx, cx_ + fc * 6 - 22, 1472, 44, 26, 4, '#1b1c20'); fill_ellipse(ctx, cx_ + fc * 30, 1485, 9, 9, '#3a86ff', 0.9)
+        fill_ellipse(ctx, cx_ - fc * 18, 1475, 3, 3, '#ff3b3b', 0.6 + 0.4 * math.sin(t * 6))     # tally light
 
 
 def _statue(ctx, x, y, s, t, glow=True):
@@ -140,7 +211,7 @@ def _stage_beams(ctx, t, c, n=6):
     rect(ctx, 0, 0, W, H, c, 0.035 + 0.015 * math.sin(t * 0.6))                # haze
 
 
-def _lectern3d(ctx, t, X0=-1.85, Z=4.4):
+def _lectern3d(ctx, t, X0=-1.85, Z=5.3):
     r3_shadow(ctx, X0, X0 + 0.9, Z, Z + 0.4)
     r3_face(ctx, 'left' if X0 > 0 else 'right', X0, X0 + 0.9, 0, 1.1, Z, Z + 0.4, '#d9ecf2', a=0.35)
     P = r3_face(ctx, 'front', X0, X0 + 0.9, 0, 1.1, Z, Z, '#e6f4f8', a=0.38)
@@ -193,13 +264,13 @@ def oscar_2020(ctx, t):
             on = (int(t * 6) + r * 2 + c) % 7 == 0
             rect(ctx, tl[0] + c * cw + 2, tl[1] + r * ch + 2, cw - 4, ch - 4, ('#ffd60a', '#4cc9f0')[(r + c) % 2] if on else '#0f1b2d', 0.9)
     for k, R in enumerate((1.2, 1.9, 2.6)):                                    # gold rings on the floor in perspective
-        pts = [r3(R * math.cos(a), 0.01, 4.6 + R * 0.55 * math.sin(a)) for a in [i * 2 * math.pi / 48 for i in range(49)]]
+        pts = [r3(R * math.cos(a), 0.01, 5.6 + R * 0.55 * math.sin(a)) for a in [i * 2 * math.pi / 48 for i in range(49)]]
         ctx.new_path(); ctx.move_to(*pts[0])
         for q in pts[1:]:
             ctx.line_to(*q)
         ctx.set_line_width(7 - k * 1.5); col(ctx, '#ffd60a', (0.85 - 0.2 * k) * (0.8 + 0.2 * math.sin(t * 4 + k))); ctx.stroke()
     _stage_beams(ctx, t, '#cfe8ff')
-    _audience(ctx, t, 29, acts=('cheer', 'cheer', 'clap', 'cheer'))
+    _audience(ctx, t, 29, acts=('cheer', 'cheer', 'clap', 'cheer'), seated=False)
 
 
 def _leather(ctx, x, y, w, h, r, base='#2a1d17', hi='#4a3328'):
@@ -457,15 +528,48 @@ OPEN_LOOP = {4: ('WOULD IT WIN?', 640), 6: ('WHO TOOK IT?', 640)}
 VO = ('NARR',)
 GROUPS = [
     dict(lines=[0, 1], cast=['EM', 'NARR'], vo=VO, lay='em_r', bg='em_home', hand=(), ex='happy', title='MYTH BUSTED #4'),
-    dict(lines=[2, 3], cast=['BARBRA', 'NARR'], vo=VO, lay='em_c', bg='oscar_stage', hand=(), ex='happy', title='MARCH 23, 2003'),
+    dict(lines=[2, 3], cast=['BARBRA', 'NARR'], vo=VO, lay='stage_c', bg='oscar_stage', hand=(), ex='happy', title='MARCH 23, 2003'),
     dict(lines=[4], cast=['EM', 'NARR'], vo=VO, lay='em_r', bg='em_home', hand=(), ex='serious', title='AT HOME'),
-    dict(lines=[5], cast=['BARBRA', 'NARR'], vo=VO, lay='em_c', bg='oscar_stage', hand=(), ex='cheer', title='AND THE WINNER IS...'),
-    dict(lines=[6], cast=['RESTO', 'BARBRA', 'NARR'], vo=VO, lay='duo2', bg='oscar_stage', hand=(), ex='serious', title='ON STAGE'),
-    dict(lines=[7], cast=['EM20', 'NARR'], vo=VO, lay='em_c', bg='oscar_2020', hand=(), ex='happy', title='FEBRUARY 2020'),
+    dict(lines=[5], cast=['BARBRA', 'NARR'], vo=VO, lay='stage_c', bg='oscar_stage', hand=(), ex='cheer', title='AND THE WINNER IS...'),
+    dict(lines=[6], cast=['RESTO', 'BARBRA', 'NARR'], vo=VO, lay='stage_duo', bg='oscar_stage', hand=(), ex='serious', title='ON STAGE'),
+    dict(lines=[7], cast=['EM20', 'NARR'], vo=VO, lay='stage_c', bg='oscar_2020', hand=(), ex='happy', title='FEBRUARY 2020'),
     dict(lines=[8, 9], cast=['ANDING', 'NARR'], vo=VO, lay='anding_end', bg='myth_desk', hand=(), ex='happy', title='MYTH BUSTED',
          front=sub_banner),
 ]
 ACT_OVR = {'BARBRA': (5, 5, 'present'), 'EM20': (7, 7, 'mic')}
+
+
+
+def _p_statuette(ctx, x, y, u, t, side, P):
+    """The golden statuette held in the hand, big enough to read on a phone."""
+    _statue(ctx, x, y + 3 * u, 56 * u, t, glow=True)
+    fill_ellipse(ctx, x, y - 1 * u, 1.9 * u, 1.9 * u, P.skin)
+
+
+E.PROP_DRAW['statuette'] = _p_statuette
+
+
+def CHOREO(n, li, f, x, act, face, t):
+    """Line 6: Luis Resto walks up from the side, Barbra Streisand steps over and hands him the statue, he lifts it up
+    and she claps for him."""
+    if li != 6:
+        return None
+    if n == 'RESTO':
+        if f < 0.42:                                   # walks in from the left edge of the stage
+            u = smooth(clamp(f / 0.42))
+            return (x - 300 * (1 - u), 'walk', 'r', None)
+        if f < 0.66:                                   # waits, hands out, facing her
+            return (x, 'stand', 'r', None)
+        return (x, 'hold', 'front', 'statuette')       # shows the statue to the audience, chest high
+    if n == 'BARBRA':
+        if f < 0.42:
+            return (x, 'hold', 'l', 'statuette')          # holds the statue, waiting for him
+        if f < 0.66:                                   # steps toward him, arm out with the statue
+            u = smooth(clamp((f - 0.42) / 0.12))
+            return (x - 120 * u, 'hold_out', 'l', 'statuette')
+        u = 1 - smooth(clamp((f - 0.66) / 0.15))
+        return (x - 120 * u, 'clap', 'l', None)        # steps back and claps
+    return None
 LISTEN = {}
 for _G in GROUPS:
     for _i in _G['lines']:
