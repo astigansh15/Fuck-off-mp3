@@ -68,6 +68,19 @@ Tall, muscular build; jet-black dreadlocks pulled back; dark fitted hoodie or le
 ### Part 2 — "THE CIPHER" (upstairs room, same night)
 **Hook (picks up):** "At the top of those stairs was a room. No speakers. No mic. Just a chessboard and a book."
 **Setting:** The upstairs room of the Temple — low light, candles, a chessboard, stacked books, incense smoke · weather: rain on the roof
+
+**RAPPER'S DELIGHT HOOK — use this as the cipher pivot:**
+Busta starts the freestyle warm-up with the Sugarhill Gang's 1979 opener:
+> "I said a hip hop, hippie to the hippie / the hip hip hop and you don't stop..."
+RZA stops him. Calm but firm:
+> "Nah. That was '79. That's how it started — but that ain't where it's going."
+Then RZA starts the real cipher — no rhymes about parties, just mathematics and degrees.
+This is the scene's fulcrum: Busta walked in with Rapper's Delight in his muscle memory.
+He walks out with *The Tao of Wu* in his soul. The contrast is the whole story.
+
+Narration over the pivot:
+> "In 1979, they said 'hip hop hippie.' Twenty years later, up those stairs, it became something else entirely."
+
 - RZA teaches Busta the Five-Percenter concept of "ascending through degrees" — the staircase as a metaphor.
 - They cipher — freestyle back and forth — no beat, just words, just mathematics.
 - ODB bursts in with snacks and energy; Meth keeps things focused.
