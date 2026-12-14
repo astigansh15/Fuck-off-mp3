@@ -1,0 +1,22 @@
+diff --git a/render/render.mjs b/render/render.mjs
+index f179041..6306d42 100644
+--- a/render/render.mjs
++++ b/render/render.mjs
+@@ -40,7 +40,7 @@ const out = path.resolve(argv.out ?? (mode === 'video' ? 'out/render.mp4' : mode
+ if (mode === 'video') fs.mkdirSync(path.dirname(out), { recursive: true }); else fs.mkdirSync(out, { recursive: true });
+ 
+ const chromePath = argv.chrome ?? process.env.CHROME ?? ['C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', 'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe', 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe', 'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
+-  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].find(p => fs.existsSync(p));
++  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser', '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome'].find(p => fs.existsSync(p));
+ if (!chromePath) { console.error('no Chrome or Edge found; pass --chrome=<path> or set CHROME'); process.exit(1); }
+ // h264_nvenc (NVIDIA GPU) by default; --codec=libx264 or VIDEO_CODEC=libx264 encodes on the CPU instead
+ const codec = argv.codec ?? process.env.VIDEO_CODEC ?? 'h264_nvenc';
+@@ -100,7 +100,7 @@ const server = http.createServer(async (req, res) => {
+ 
+ server.listen(0, '127.0.0.1', () => {
+   const port = server.address().port, profile = fs.mkdtempSync(path.join(os.tmpdir(), 'vap-chrome-'));
+-  chrome = spawn(chromePath, ['--headless=new', `--user-data-dir=${profile}`, `--window-size=${cfg.w},${cfg.h}`, '--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu-rasterization', '--no-first-run', '--no-default-browser-check',
++  chrome = spawn(chromePath, ['--headless=new', `--user-data-dir=${profile}`, `--window-size=${cfg.w},${cfg.h}`, ...(process.platform === 'win32' ? ['--use-angle=d3d11'] : ['--no-sandbox', '--disable-dev-shm-usage', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']), '--ignore-gpu-blocklist', '--enable-gpu-rasterization', '--no-first-run', '--no-default-browser-check',
+     '--autoplay-policy=no-user-gesture-required', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows',
+     `http://127.0.0.1:${port}/${path.basename(pageAbs)}${query ? '?' + query : ''}`], { stdio: 'ignore' });
+   console.log(`mode ${mode}, ${cfg.w}x${cfg.h}, serving ${root} on :${port}`);
